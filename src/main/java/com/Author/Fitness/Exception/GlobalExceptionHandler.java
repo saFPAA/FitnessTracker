@@ -1,6 +1,5 @@
 package com.Author.Fitness.Exception;
 
-import com.Author.Fitness.Auth.InvalidRefreshTokenException;
 import jakarta.persistence.EntityExistsException;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
@@ -49,6 +48,14 @@ public class GlobalExceptionHandler {
                 .collect(Collectors.joining(", "));
         log.error(message);
         return new ResponseEntity<>(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), message), HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(InvalidActionTokenException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidActionToken(
+            InvalidActionTokenException e
+    ) {
+        return ResponseEntity.badRequest()
+                .body(new ErrorResponse(400, e.getMessage()));
     }
 
     @ExceptionHandler(ConstraintViolationException.class)

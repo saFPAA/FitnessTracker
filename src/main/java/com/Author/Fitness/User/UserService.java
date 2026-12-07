@@ -39,6 +39,7 @@ public class UserService {
         UserEntity entity = mapper.createRequestToEntity(request);
         entity.setPassword(passwordEncoder.encode(request.password()));
         entity.setRole(Role.USER);
+        entity.setEmailVerified(false);
 
         UserEntity createdUser = userRepository.save(entity);
         log.info("User created with id: {}", createdUser.getId());

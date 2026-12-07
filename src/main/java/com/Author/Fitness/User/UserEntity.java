@@ -27,6 +27,10 @@ public class UserEntity {
     @Column(name = "email", unique = true, nullable = false)
     private String email;
 
+    @Builder.Default
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
     @Column(name = "password", nullable = false)
     private String password;
 

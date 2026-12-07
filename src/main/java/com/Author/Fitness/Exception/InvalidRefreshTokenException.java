@@ -1,4 +1,4 @@
-package com.Author.Fitness.Auth;
+package com.Author.Fitness.Exception;
 
 import org.springframework.security.core.AuthenticationException;
 

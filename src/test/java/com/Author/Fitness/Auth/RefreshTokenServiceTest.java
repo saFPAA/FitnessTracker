@@ -1,5 +1,6 @@
 package com.Author.Fitness.Auth;
 
+import com.Author.Fitness.Exception.InvalidRefreshTokenException;
 import com.Author.Fitness.User.UserEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

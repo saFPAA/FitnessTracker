@@ -1,5 +1,6 @@
 package com.Author.Fitness.Auth;
 
+import com.Author.Fitness.Exception.InvalidRefreshTokenException;
 import com.Author.Fitness.User.UserEntity;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
