@@ -5,6 +5,20 @@ spring:
   application:
     name: Fitness
 
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      "[mail.smtp.auth]": ${MAIL_SMTP_AUTH:true}
+      "[mail.smtp.starttls.enable]": ${MAIL_STARTTLS_ENABLED:true}
+      "[mail.smtp.starttls.required]": ${MAIL_STARTTLS_ENABLED:true}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -45,3 +59,8 @@ springdoc:
     enabled: false
   api-docs:
     enabled: false
+
+app:
+  mail:
+    from: ${MAIL_FROM:no-reply@fitness.local}
+    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}

@@ -15,6 +15,12 @@ services:
       timeout: 5s
       retries: 10
 
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no"]
@@ -41,6 +47,12 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      MAIL_SMTP_AUTH: "false"
+      MAIL_STARTTLS_ENABLED: "false"
+      MAIL_FROM: "${MAIL_FROM:-no-reply@fitness.test}"
+      FRONTEND_BASE_URL: "${FRONTEND_BASE_URL:-http://localhost:8080}"
     ports:
       - "127.0.0.1:8080:8080"
 
