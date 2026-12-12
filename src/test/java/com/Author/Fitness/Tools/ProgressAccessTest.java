@@ -20,7 +20,7 @@ public class ProgressAccessTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("A user can read their own progress for an exercise.")
     void userCanReadOwnProgress() throws Exception{
-        Tokens tokens = register("Alex");
+        Tokens tokens = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 tokens.access(),
@@ -65,7 +65,7 @@ public class ProgressAccessTest extends AbstractIntegrationTest {
     @DisplayName("A user cannot access another user’s progress and receives 403.")
     void userCannotReadOtherUsersProgress() throws Exception {
 
-        Tokens owner = register("Alex");
+        Tokens owner = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 owner.access(),
@@ -85,7 +85,7 @@ public class ProgressAccessTest extends AbstractIntegrationTest {
                         .content(createBody(workoutExerciseId, 1, 10, "60.00")))
                 .andExpect(status().isOk());
 
-        Tokens otherUser = register("Bob");
+        Tokens otherUser = registerAndLogin("Bob");
 
         mockMvc.perform(get("/api/progress")
                         .param("exerciseId", String.valueOf(exerciseId))
@@ -98,7 +98,7 @@ public class ProgressAccessTest extends AbstractIntegrationTest {
     @DisplayName("An administrator can read any user’s progress.")
     void adminCanReadAnyProgress() throws Exception {
 
-        Tokens owner = register("Alex");
+        Tokens owner = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 owner.access(),
@@ -134,7 +134,7 @@ public class ProgressAccessTest extends AbstractIntegrationTest {
     @DisplayName("Progress contains sets only for the requested exercise.")
     void progressContainsOnlyRequestedExercise() throws Exception {
 
-        Tokens owner = register("Alex");
+        Tokens owner = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 owner.access(),
@@ -183,7 +183,7 @@ public class ProgressAccessTest extends AbstractIntegrationTest {
     @DisplayName("Sets are ordered by workout date in ascending order.")
     void progressIsOrderedByWorkoutDate() throws Exception {
 
-        Tokens owner = register("Alex");
+        Tokens owner = registerAndLogin("Alex");
 
         long exerciseId = createExercise("Жим лёжа");
 
@@ -250,7 +250,7 @@ public class ProgressAccessTest extends AbstractIntegrationTest {
     @DisplayName("An unknown exercise returns 404.")
     void progressForUnknownExerciseReturns404() throws Exception {
 
-        Tokens owner = register("Alex");
+        Tokens owner = registerAndLogin("Alex");
 
         mockMvc.perform(get("/api/progress")
                         .param("exerciseId", "999999")

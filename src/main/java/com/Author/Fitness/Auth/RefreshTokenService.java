@@ -60,9 +60,13 @@ public class RefreshTokenService {
             throw new InvalidRefreshTokenException("Refresh token expired");
         }
 
+        UserEntity user = stored.getUser();
         stored.setRevoked(true);
 
-        UserEntity user = stored.getUser();
+        if (!user.isEmailVerified()) {
+            throw new InvalidRefreshTokenException("Invalid refresh token");
+        }
+
         String newRawToken = create(user);
         return new RotationResult(user, newRawToken);
     }

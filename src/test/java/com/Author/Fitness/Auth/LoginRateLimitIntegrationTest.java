@@ -94,7 +94,7 @@ class LoginRateLimitIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Incorrect current passwords are limited per user and IP")
     void passwordChangeLimit_blocksAfterRepeatedIncorrectCurrentPasswords() throws Exception {
-        var tokens = register("PasswordLimitUser");
+        var tokens = registerAndLogin("PasswordLimitUser");
         int originalLimit = rateLimitProperties.getMaxFailedPasswordChangesPerUserIp();
         rateLimitProperties.setMaxFailedPasswordChangesPerUserIp(2);
 
@@ -113,7 +113,7 @@ class LoginRateLimitIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Blocks login after the configured number of failed attempts and returns Retry-After")
     void repeatedFailures_blockEvenCorrectPasswordAndIncludeRetryAfter() throws Exception {
-        register("LimitUser");
+        registerVerified("LimitUser");
 
         for (int attempt = 0; attempt < 5; attempt++) {
             loginAttempt("LimitUser", "wrong-password", "192.0.2.10")
@@ -132,7 +132,7 @@ class LoginRateLimitIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("A successful login resets the failed-attempt counter for the login and IP")
     void successfulLogin_resetsPairCounter() throws Exception {
-        register("ResetUser");
+        registerVerified("ResetUser");
 
         for (int attempt = 0; attempt < 4; attempt++) {
             loginAttempt("ResetUser", "wrong-password", "192.0.2.11")
@@ -154,8 +154,8 @@ class LoginRateLimitIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Failed attempts for one login and IP do not block another login or IP")
     void pairLimit_doesNotAffectOtherLoginOrIp() throws Exception {
-        register("AccountA");
-        register("AccountB");
+        registerVerified("AccountA");
+        registerVerified("AccountB");
 
         for (int attempt = 0; attempt < 5; attempt++) {
             loginAttempt("AccountA", "wrong-password", "192.0.2.12")
@@ -176,7 +176,7 @@ class LoginRateLimitIntegrationTest extends AbstractIntegrationTest {
                     .andExpect(status().isUnauthorized());
         }
 
-        register("FutureUser");
+        registerVerified("FutureUser");
 
         loginAttempt("FutureUser", "password123", "192.0.2.14")
                 .andExpect(status().isTooManyRequests());
@@ -185,7 +185,7 @@ class LoginRateLimitIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("The IP-wide limit applies across different usernames")
     void ipLimit_appliesAcrossUsernames() throws Exception {
-        register("IpLimitUser");
+        registerVerified("IpLimitUser");
         int originalLimit = rateLimitProperties.getMaxAttemptsPerIp();
         rateLimitProperties.setMaxAttemptsPerIp(2);
 
@@ -205,7 +205,7 @@ class LoginRateLimitIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("The login block expires after the Redis window")
     void blockExpiresAfterWindow() throws Exception {
-        register("ExpiryUser");
+        registerVerified("ExpiryUser");
         Duration originalWindow = rateLimitProperties.getWindow();
         rateLimitProperties.setWindow(Duration.ofSeconds(3));
 
@@ -230,7 +230,7 @@ class LoginRateLimitIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Parallel failed logins: exactly the configured number reach authentication")
     void parallelFailures_onlyLimitedNumberAreChecked() throws Exception {
-        register("RaceUser");
+        registerVerified("RaceUser");
         int limit = rateLimitProperties.getMaxAttemptsPerLoginIp();
         int threads = 20;
 
@@ -273,8 +273,8 @@ class LoginRateLimitIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Successful logins do not consume the IP limit")
     void successfulLogins_doNotConsumeIpLimit() throws Exception {
-        register("NatUserA");
-        register("NatUserB");
+        registerVerified("NatUserA");
+        registerVerified("NatUserB");
         int originalLimit = rateLimitProperties.getMaxAttemptsPerIp();
         rateLimitProperties.setMaxAttemptsPerIp(3);
 
@@ -292,7 +292,7 @@ class LoginRateLimitIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("A successful login releases only its own IP reservation, earlier IP failures stay")
     void successfulLogin_keepsEarlierIpFailures() throws Exception {
-        register("IpKeepUser");
+        registerVerified("IpKeepUser");
         int originalLimit = rateLimitProperties.getMaxAttemptsPerIp();
         rateLimitProperties.setMaxAttemptsPerIp(3);
 
@@ -315,7 +315,7 @@ class LoginRateLimitIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("The per-login counter across many IPs only logs and never blocks")
     void perLoginCounter_doesNotBlockLogin() throws Exception {
-        register("SoftUser");
+        registerVerified("SoftUser");
         int originalLimit = rateLimitProperties.getMaxAttemptsPerLogin();
         rateLimitProperties.setMaxAttemptsPerLogin(2);
 
@@ -339,7 +339,7 @@ class LoginRateLimitIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("IPv6 addresses from one /64 subnet share the same limit")
     void ipv6_sameSubnetSharesLimit_differentSubnetDoesNot() throws Exception {
-        register("V6User");
+        registerVerified("V6User");
 
         for (int attempt = 0; attempt < 5; attempt++) {
             loginAttempt("V6User", "wrong-password", "2001:db8:abcd:12::1")
@@ -356,7 +356,7 @@ class LoginRateLimitIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("A successful password change clears the failed password-change counter")
     void passwordChangeSuccess_clearsCounter() throws Exception {
-        register("PwdClearUser");
+        registerVerified("PwdClearUser");
         int originalLimit = rateLimitProperties.getMaxFailedPasswordChangesPerUserIp();
         rateLimitProperties.setMaxFailedPasswordChangesPerUserIp(2);
 

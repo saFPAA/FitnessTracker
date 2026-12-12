@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.encrypt.TextEncryptor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -22,6 +23,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {
         "jwt.secret=test-secret-test-secret-test-secret-123456",
+        "app.mail.outbox.secret=test-only-outbox-secret",
+        "app.mail.outbox.salt=00112233445566778899aabbccddeeff",
+        "app.mail.outbox.worker-enabled=false",
         "DB_USERNAME=test", "DB_PASSWORD=test"
 })
 @AutoConfigureMockMvc
@@ -62,13 +66,37 @@ public abstract class AbstractIntegrationTest {
         });
     }
 
-    protected Tokens register(String username) throws Exception {
+    @Autowired
+    private TextEncryptor outboxEncryptor;
+
+    protected ResultActions register(String username) throws Exception {
         String body = """
                 {"username":"%s","email":"%s@example.com","password":"password123"}
                 """.formatted(username, username);
-        return tokensFrom(mockMvc.perform(post("/api/auth/register")
+        return mockMvc.perform(post("/api/auth/register")
                         .contentType(APPLICATION_JSON).content(body))
-                .andExpect(status().isOk()));
+                .andExpect(status().isOk());
+    }
+
+    protected void verifyEmail(String username) throws Exception {
+        String encryptedToken = jdbc.queryForObject("""
+                SELECT encrypted_token FROM email_outbox
+                WHERE user_id = ? AND type = 'EMAIL_VERIFICATION'
+                """, String.class, userId(username));
+        String token = outboxEncryptor.decrypt(encryptedToken);
+        mockMvc.perform(post("/api/auth/verify-email").contentType(APPLICATION_JSON)
+                        .content("{\"token\":\"" + token + "\"}"))
+                .andExpect(status().isNoContent());
+    }
+
+    protected void registerVerified(String username) throws Exception {
+        register(username);
+        verifyEmail(username);
+    }
+
+    protected Tokens registerAndLogin(String username) throws Exception {
+        registerVerified(username);
+        return login(username, "password123");
     }
 
     protected Tokens login(String username, String password) throws Exception {
@@ -84,7 +112,7 @@ public abstract class AbstractIntegrationTest {
 
     //Администратор: регистрируем обычного пользователя, повышаем роль в базе и входим заново за свежим токеном
     protected Tokens registerAdmin(String username) throws Exception {
-        register(username);
+        registerVerified(username);
         jdbc.update("UPDATE users SET role = 'ADMIN' WHERE username = ?", username);
         return login(username, "password123");
     }
@@ -94,8 +122,7 @@ public abstract class AbstractIntegrationTest {
     }
 
     protected String userCreateAndGetAccessToken(String username) throws Exception {
-        register(username);
-        return login(username, "password123").access();
+        return registerAndLogin(username).access();
     }
 
     protected long userId(String username) {

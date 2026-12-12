@@ -11,7 +11,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 public class UserRegistrationTest extends AbstractIntegrationTest {
 
@@ -48,32 +47,34 @@ public class UserRegistrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Registration returns access and refresh tokens.")
-    void registrationReturnTokens() throws Exception {
+    @DisplayName("Registration requests verification without issuing a session")
+    void registrationRequiresVerification() throws Exception {
+        register("Alex")
+                .andExpect(jsonPath("$.message").isNotEmpty())
+                .andExpect(jsonPath("$.accessToken").doesNotExist())
+                .andExpect(jsonPath("$.refreshToken").doesNotExist());
 
-        Tokens tokens = register("Alex");
-
-        Assertions.assertThat(tokens.access())
-                .isNotBlank()
-                .matches("[\\w-]+\\.[\\w-]+\\.[\\w-]+");
-
-        Assertions.assertThat(tokens.refresh())
-                .isNotBlank()
-                .doesNotContain(".")
-                .isNotEqualTo(tokens.access());
-
-        //выданный access-токен реально открывает защищённый адрес
-        mockMvc.perform(get("/api/exercise")
-                .header("Authorization","Bearer " + tokens.access()))
-                .andExpect(status().isOk());
+        Assertions.assertThat(activeRefreshTokens()).isZero();
+        Assertions.assertThat(jdbc.queryForObject(
+                "SELECT email_verified FROM users WHERE username = ?", Boolean.class, "Alex")).isFalse();
     }
 
     @Test
-    @DisplayName("A registered user can log in.")
-    void registeredUserCanLogin() throws Exception{
-
+    @DisplayName("Login requires email verification after a valid password")
+    void loginRequiresVerification() throws Exception {
         register("Alex");
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"Alex","password":"wrong"}
+                                """))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"Alex","password":"password123"}
+                                """))
+                .andExpect(status().isForbidden());
 
+        verifyEmail("Alex");
         mockMvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""

@@ -18,7 +18,7 @@ public class WorkoutAccessTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("The owner can read their own workout.")
     void ownerCanReadOwnWorkout() throws Exception {
-        Tokens alex = register("Alex");
+        Tokens alex = registerAndLogin("Alex");
         long alexId = userId("Alex");
         long workoutId = createWorkout(alex.access(), alexId, "Тренировка на грудь");
 

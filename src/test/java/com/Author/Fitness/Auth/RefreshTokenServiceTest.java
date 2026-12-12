@@ -36,7 +36,7 @@ class RefreshTokenServiceTest {
     }
 
     private UserEntity user() {
-        return UserEntity.builder().id(1L).username("user").build();
+        return UserEntity.builder().id(1L).username("user").emailVerified(true).build();
     }
 
     private RefreshTokenEntity storedToken(boolean revoked, LocalDateTime expiresAt) {

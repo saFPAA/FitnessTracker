@@ -20,9 +20,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class RefreshTokenTest extends AbstractIntegrationTest {
 
     @Test
+    void removingVerificationBlocksAccessAndRevokesRefreshToken() throws Exception {
+        Tokens tokens = registerAndLogin("Alex");
+        jdbc.update("UPDATE users SET email_verified = false WHERE username = ?", "Alex");
+
+        mockMvc.perform(get("/api/exercise").header("Authorization", bearer(tokens)))
+                .andExpect(status().isUnauthorized());
+        refreshRaw(tokens.refresh()).andExpect(status().isUnauthorized());
+        assertEquals(0, activeRefreshTokens());
+    }
+
+    @Test
     @DisplayName("The database stores the refresh token’s hash, not the token itself")
     void refreshTokenIsStoredAsHash() throws Exception {
-        Tokens token = register("Alex");
+        Tokens token = registerAndLogin("Alex");
 
         String refreshToken = token.refresh();
 
@@ -40,7 +51,7 @@ public class RefreshTokenTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Refresh revokes the old token and issues a new one")
     void refreshRotatesToken() throws Exception {
-        Tokens initialTokens = register("Alex");
+        Tokens initialTokens = registerAndLogin("Alex");
 
         Tokens rotatedTokens = refresh(initialTokens.refresh());
 
@@ -63,7 +74,7 @@ public class RefreshTokenTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Expired refresh token is rejected with 401")
     void expiredRefreshTokenIsRejected() throws Exception {
-        Tokens tokens = register("Alex");
+        Tokens tokens = registerAndLogin("Alex");
         jdbc.update("UPDATE refresh_tokens SET expires_at = CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE user_id = ?",
                 userId("Alex"));
 
@@ -85,7 +96,7 @@ public class RefreshTokenTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Logout revokes the refresh token")
     void logoutRevokesRefreshToken() throws Exception {
-        Tokens tokens = register("Alex");
+        Tokens tokens = registerAndLogin("Alex");
 
         mockMvc.perform(post("/api/auth/logout")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -112,7 +123,7 @@ public class RefreshTokenTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Revoked refresh token cannot be used")
     void revokedTokenCannotBeUsed() throws Exception {
-        Tokens tokens = register("RevokedUser");
+        Tokens tokens = registerAndLogin("RevokedUser");
         mockMvc.perform(post("/api/auth/logout")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -127,7 +138,7 @@ public class RefreshTokenTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Of two simultaneous refresh requests using the same token, only one succeeds")
     void concurrentRefreshWithSameTokenAllowsOnlyOne() throws Exception {
-        Tokens tokens = register("ConcurrentUser");
+        Tokens tokens = registerAndLogin("ConcurrentUser");
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
 
@@ -149,7 +160,7 @@ public class RefreshTokenTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Rejects the refresh token issued before the password change")
     void oldRefreshTokenIsRejectedAfterPasswordChange() throws Exception {
-        Tokens oldTokens = register("PasswordUser");
+        Tokens oldTokens = registerAndLogin("PasswordUser");
 
         mockMvc.perform(patch("/api/user/me/password")
                         .header("Authorization", bearer(oldTokens))

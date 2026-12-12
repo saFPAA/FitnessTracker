@@ -25,7 +25,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
     @DisplayName("The owner can add a set to their exercise.")
     void ownerCanAddSet() throws Exception{
 
-        Tokens token = register("Alex");
+        Tokens token = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 token.access(),
@@ -68,7 +68,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
     @DisplayName("A user cannot add a set to another user’s exercise and receives 403.")
     void userCannotAddSetToOtherUsersExercise() throws Exception {
 
-        Tokens token = register("Alex");
+        Tokens token = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 token.access(),
@@ -85,7 +85,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
                 1
         );
 
-        Tokens otherUser = register("Bob");
+        Tokens otherUser = registerAndLogin("Bob");
 
         mockMvc.perform(post("/api/workout-set")
                         .header("Authorization", bearer(otherUser))
@@ -110,7 +110,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
     @DisplayName("A user cannot read another user’s set and receives 403.")
     void userCannotReadOtherUsersSet() throws Exception {
 
-        Tokens token = register("Alex");
+        Tokens token = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 token.access(),
@@ -139,7 +139,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
         Number id = JsonPath.read(response, "$.id");
         long setId = id.longValue();
 
-        Tokens otherUser = register("Bob");
+        Tokens otherUser = registerAndLogin("Bob");
 
         mockMvc.perform(get("/api/workout-set/{id}", setId)
                         .header("Authorization", bearer(otherUser)))
@@ -150,7 +150,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
     @DisplayName("A user cannot list sets for another user’s exercise and receives 403.")
     void userCannotListOtherUsersSets() throws Exception {
 
-        Tokens token = register("Alex");
+        Tokens token = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 token.access(),
@@ -173,7 +173,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
                         .content(createBody(workoutExerciseId, 1, 10, "60.00")))
                 .andExpect(status().isOk());
 
-        Tokens otherUser = register("Bob");
+        Tokens otherUser = registerAndLogin("Bob");
 
         mockMvc.perform(get(
                         "/api/workout-set/workout-exercise/{workoutExerciseId}",
@@ -186,7 +186,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("A user cannot update another user’s set and receives 403.")
     void userCannotUpdateOtherUsersSet() throws Exception{
-        Tokens token = register("Alex");
+        Tokens token = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 token.access(),
@@ -214,7 +214,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
 
         long setId = ((Number) JsonPath.read(response, "$.id")).longValue();
 
-        Tokens otherUser = register("Bob");
+        Tokens otherUser = registerAndLogin("Bob");
 
         mockMvc.perform(put("/api/workout-set/{id}", setId)
                         .header("Authorization", bearer(otherUser))
@@ -233,7 +233,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
     @DisplayName("A user cannot delete another user’s set and receives 403.")
     void userCannotDeleteOtherUsersSet() throws Exception {
 
-        Tokens token = register("Alex");
+        Tokens token = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 token.access(),
@@ -261,7 +261,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
 
         long setId = ((Number) JsonPath.read(response, "$.id")).longValue();
 
-        Tokens otherUser = register("Bob");
+        Tokens otherUser = registerAndLogin("Bob");
 
         mockMvc.perform(delete("/api/workout-set/{id}", setId)
                         .header("Authorization", bearer(otherUser)))
@@ -272,7 +272,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
     @DisplayName("An administrator can manage any set.")
     void adminCanManageAnySet() throws Exception {
 
-        Tokens owner = register("Alex");
+        Tokens owner = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 owner.access(),
@@ -330,7 +330,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
     @DisplayName("Negative repetitions are rejected with 400.")
     void negativeRepsAreRejected() throws Exception {
 
-        Tokens owner = register("Alex");
+        Tokens owner = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 owner.access(),
@@ -358,7 +358,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
     @DisplayName("Negative weight is rejected with 400.")
     void negativeWeightIsRejected() throws Exception {
 
-        Tokens owner = register("Alex");
+        Tokens owner = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 owner.access(),
@@ -386,7 +386,7 @@ public class WorkoutSetAccessTest extends AbstractIntegrationTest {
     @DisplayName("A set number of zero or less is rejected with 400.")
     void zeroSetNumberIsRejected() throws Exception {
 
-        Tokens owner = register("Alex");
+        Tokens owner = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 owner.access(),

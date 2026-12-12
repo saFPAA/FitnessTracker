@@ -16,7 +16,7 @@ public class UserAccessTest extends AbstractIntegrationTest {
     void userCanReadOwnProfile() throws Exception{
 
 
-        Tokens token = register("Alex");
+        Tokens token = registerAndLogin("Alex");
 
 
         mockMvc.perform(get("/api/user/"+userId("Alex"))
@@ -30,9 +30,9 @@ public class UserAccessTest extends AbstractIntegrationTest {
     @DisplayName("A user cannot read someone else’s profile and receives 403.")
     void userCannotReadOtherUsersProfile() throws Exception{
 
-        Tokens firstPerson = register("Alex");
+        Tokens firstPerson = registerAndLogin("Alex");
 
-        Tokens secondPerson = register("Bob");
+        Tokens secondPerson = registerAndLogin("Bob");
 
         mockMvc.perform(get("/api/user/"+userId("Bob"))
                 .header("Authorization",bearer(firstPerson)))
@@ -42,7 +42,7 @@ public class UserAccessTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("A user can delete their own account.")
     void userCanDeleteOwnAccount() throws Exception{
-        Tokens token = register("Alex6");
+        Tokens token = registerAndLogin("Alex6");
 
         mockMvc.perform(delete("/api/user/"+userId("Alex6"))
                 .header("Authorization",bearer(token)))
@@ -52,9 +52,9 @@ public class UserAccessTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("A user cannot delete someone else’s account and receives 403.")
     void userCannotDeleteOtherUsersAccount() throws Exception{
-        Tokens firstPerson = register("Alex7");
+        Tokens firstPerson = registerAndLogin("Alex7");
 
-        Tokens secondPerson = register("Bob7");
+        Tokens secondPerson = registerAndLogin("Bob7");
 
         mockMvc.perform(delete("/api/user/"+userId("Bob7"))
                         .header("Authorization",bearer(firstPerson)))
@@ -68,7 +68,7 @@ public class UserAccessTest extends AbstractIntegrationTest {
 
 
 
-        Tokens secondPerson = register("Bob8");
+        Tokens secondPerson = registerAndLogin("Bob8");
 
         mockMvc.perform(get("/api/user/"+userId("Bob8"))
                 .header("Authorization",bearer(firstPerson)))

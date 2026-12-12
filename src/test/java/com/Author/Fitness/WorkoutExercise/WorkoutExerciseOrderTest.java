@@ -18,7 +18,7 @@ public class WorkoutExerciseOrderTest extends AbstractIntegrationTest {
     void duplicateOrderIndexIsRejected() throws Exception{
 
 
-        Tokens token = register("Alex");
+        Tokens token = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 token.access(),
@@ -52,7 +52,7 @@ public class WorkoutExerciseOrderTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("An order index can be changed to an available one.")
     void orderIndexCanBeUpdated() throws Exception{
-        Tokens token = register("Alex");
+        Tokens token = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 token.access(),
@@ -86,7 +86,7 @@ public class WorkoutExerciseOrderTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Changing to an occupied order index is rejected.")
     void updatingToOccupiedOrderIndexIsRejected() throws Exception{
-        Tokens token = register("Alex");
+        Tokens token = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 token.access(),
@@ -123,7 +123,7 @@ public class WorkoutExerciseOrderTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Exercises are returned in ascending order.")
     void exercisesAreReturnedInOrder() throws Exception{
-        Tokens token = register("Alex");
+        Tokens token = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 token.access(),
@@ -155,7 +155,7 @@ public class WorkoutExerciseOrderTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Two exercises can be swapped using a temporary index.")
     void twoExercisesCanBeSwappedViaTemporaryIndex() throws Exception {
-        Tokens token = register("Alex");
+        Tokens token = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 token.access(),

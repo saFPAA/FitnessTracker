@@ -23,7 +23,7 @@ public class CascadeDeleteTest extends AbstractIntegrationTest {
     @DisplayName("Deleting a workout also deletes its exercises and sets.")
     void deletingWorkoutRemovesItsExercisesAndSets() throws Exception {
 
-        Tokens owner = register("Alex");
+        Tokens owner = registerAndLogin("Alex");
 
         long workoutId = createWorkout(
                 owner.access(),
@@ -104,8 +104,8 @@ public class CascadeDeleteTest extends AbstractIntegrationTest {
     void deleteUserDeletesAllRelatedData() throws Exception {
 
 
-        Tokens alex = register("Alex");
-        Tokens bob = register("Bob");
+        Tokens alex = registerAndLogin("Alex");
+        Tokens bob = registerAndLogin("Bob");
 
         long alexId = userId("Alex");
         long bobId = userId("Bob");

@@ -17,7 +17,7 @@ class AuthFlowTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Incorrect password:401 with clear error message")
     void wrongPasswordIsRejected() throws Exception {
-        register("alex");
+        registerVerified("alex");
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(APPLICATION_JSON)
@@ -31,7 +31,7 @@ class AuthFlowTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Refresh token returns a new token pair, and the new access token works")
     void refreshIssuesWorkingTokens() throws Exception {
-        Tokens first = register("alex");
+        Tokens first = registerAndLogin("alex");
 
         Tokens second = refresh(first.refresh());
 
@@ -45,7 +45,7 @@ class AuthFlowTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("Reusing an old refresh token revokes all of the user’s tokens.")
     void reusedRefreshTokenRevokesEverything() throws Exception {
-        Tokens first = register("alex");
+        Tokens first = registerAndLogin("alex");
         Tokens second = refresh(first.refresh());
         assertThat(activeRefreshTokens()).isEqualTo(1);
 

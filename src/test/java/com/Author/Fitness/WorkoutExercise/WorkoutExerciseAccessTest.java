@@ -24,7 +24,7 @@ class WorkoutExerciseAccessTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("The owner can add an exercise to their workout.")
     void ownerCanAddExerciseToOwnWorkout() throws Exception {
-        Tokens alex = register("Alex");
+        Tokens alex = registerAndLogin("Alex");
         long workoutId = createWorkout(alex.access(), userId("Alex"), "Грудь");
         long exerciseId = createExercise("Жим лёжа");
 
@@ -43,8 +43,8 @@ class WorkoutExerciseAccessTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("A user cannot add an exercise to another user’s workout and receives 403.")
     void userCannotAddExerciseToOtherUsersWorkout() throws Exception {
-        Tokens alex = register("Alex");
-        Tokens bob = register("Bob");
+        Tokens alex = registerAndLogin("Alex");
+        Tokens bob = registerAndLogin("Bob");
         long workoutId = createWorkout(alex.access(), userId("Alex"), "Тренировка Alex");
         long exerciseId = createExercise("Жим лёжа");
 
@@ -60,8 +60,8 @@ class WorkoutExerciseAccessTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("A user cannot read an exercise in another user’s workout and receives 403.")
     void userCannotReadOtherUsersWorkoutExercise() throws Exception {
-        Tokens alex = register("Alex");
-        Tokens bob = register("Bob");
+        Tokens alex = registerAndLogin("Alex");
+        Tokens bob = registerAndLogin("Bob");
         long workoutId = createWorkout(alex.access(), userId("Alex"), "Тренировка Alex");
         long id = addExerciseToWorkout(alex, workoutId, createExercise("Жим лёжа"), 1);
 
@@ -77,8 +77,8 @@ class WorkoutExerciseAccessTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("A user cannot list exercises in another user’s workout and receives 403.")
     void userCannotListExercisesOfOtherUsersWorkout() throws Exception {
-        Tokens alex = register("Alex");
-        Tokens bob = register("Bob");
+        Tokens alex = registerAndLogin("Alex");
+        Tokens bob = registerAndLogin("Bob");
         long workoutId = createWorkout(alex.access(), userId("Alex"), "Тренировка Alex");
         addExerciseToWorkout(alex, workoutId, createExercise("Жим лёжа"), 1);
 
@@ -95,8 +95,8 @@ class WorkoutExerciseAccessTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("A user cannot reorder exercises in another user’s workout and receives 403.")
     void userCannotReorderOtherUsersWorkoutExercise() throws Exception {
-        Tokens alex = register("Alex");
-        Tokens bob = register("Bob");
+        Tokens alex = registerAndLogin("Alex");
+        Tokens bob = registerAndLogin("Bob");
         long workoutId = createWorkout(alex.access(), userId("Alex"), "Тренировка Alex");
         long id = addExerciseToWorkout(alex, workoutId, createExercise("Жим лёжа"), 1);
 
@@ -114,8 +114,8 @@ class WorkoutExerciseAccessTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("A user cannot remove an exercise from another user’s workout and receives 403.")
     void userCannotRemoveExerciseFromOtherUsersWorkout() throws Exception {
-        Tokens alex = register("Alex");
-        Tokens bob = register("Bob");
+        Tokens alex = registerAndLogin("Alex");
+        Tokens bob = registerAndLogin("Bob");
         long workoutId = createWorkout(alex.access(), userId("Alex"), "Тренировка Alex");
         long id = addExerciseToWorkout(alex, workoutId, createExercise("Жим лёжа"), 1);
 
@@ -129,7 +129,7 @@ class WorkoutExerciseAccessTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("An administrator can manage exercises in any workout.")
     void adminCanManageAnyWorkoutExercise() throws Exception {
-        Tokens alex = register("Alex");
+        Tokens alex = registerAndLogin("Alex");
         Tokens admin = registerAdmin("Admin");
         long workoutId = createWorkout(alex.access(), userId("Alex"), "Тренировка Alex");
         long exerciseId = createExercise("Жим лёжа");

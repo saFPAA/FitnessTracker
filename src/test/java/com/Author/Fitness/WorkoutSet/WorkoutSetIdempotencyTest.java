@@ -20,7 +20,7 @@ class WorkoutSetIdempotencyTest extends AbstractIntegrationTest {
 
     @Test
     void concurrentRequestsWithTheSameKeyCreateOneSet() throws Exception {
-        Tokens owner = register("owner");
+        Tokens owner = registerAndLogin("owner");
         long exercise = workoutExercise(owner);
         UUID requestId = UUID.randomUUID();
         CountDownLatch start = new CountDownLatch(1);
@@ -48,7 +48,7 @@ class WorkoutSetIdempotencyTest extends AbstractIntegrationTest {
 
     @Test
     void retryAfterDeletionReturnsOriginalResponseWithoutRecreatingTheSet() throws Exception {
-        Tokens owner = register("owner");
+        Tokens owner = registerAndLogin("owner");
         long exercise = workoutExercise(owner);
         UUID requestId = UUID.randomUUID();
         String original = create(owner, exercise, requestId, 10).andExpect(status().isOk())
