@@ -8,7 +8,7 @@ import { REFRESH_KEY, readUser, session, type SessionUser } from '../../api/sess
 interface AuthContextValue {
   user: SessionUser | null
   login: (v: { username: string; password: string }) => Promise<void>
-  register: (v: { username: string; email: string; password: string }) => Promise<void>
+  register: (v: { username: string; email: string; password: string }) => Promise<string>
   logout: () => Promise<void>
 }
 
@@ -45,9 +45,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(readUser())
       },
       async register(v) {
-        const r = await authApi.register(v)
-        session.set(r.accessToken, r.refreshToken)
-        setUser(readUser())
+        const { message } = await authApi.register(v)
+        return message
       },
       async logout() {
         const rt = session.refresh

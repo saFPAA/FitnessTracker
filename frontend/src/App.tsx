@@ -7,11 +7,15 @@ import ExercisesPage from './pages/ExercisesPage'
 import HistoryPage from './pages/HistoryPage'
 import ProfilePage from './pages/ProfilePage'
 import TodayPage from './pages/TodayPage'
+import VerifyEmailPage from './pages/VerifyEmailPage'
+import ResendVerificationPage from './pages/ResendVerificationPage'
 import WorkoutPage from './pages/WorkoutPage'
 
 export default function App() {
   return (
     <Routes>
+      <Route path="verify-email" element={<VerifyEmailPage />} />
+      <Route path="resend-verification" element={<ResendVerificationPage />} />
       <Route element={<PublicOnly />}>
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />

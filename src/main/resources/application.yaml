@@ -62,5 +62,9 @@ springdoc:
 
 app:
   mail:
+    outbox:
+      secret: ${MAIL_OUTBOX_SECRET}
+      salt: ${MAIL_OUTBOX_SALT}
+      worker-enabled: ${MAIL_OUTBOX_WORKER_ENABLED:false}
     from: ${MAIL_FROM:no-reply@fitness.local}
     frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}

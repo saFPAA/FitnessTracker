@@ -20,3 +20,10 @@ jwt:
   secret: test-secret-key-for-testing-purposes-only-32-chars-minimum
   expiration-ms: 900000
   refresh-expiration-days: 7
+
+app:
+  mail:
+    outbox:
+      secret: test-only-outbox-secret
+      salt: "00112233445566778899aabbccddeeff"
+      worker-enabled: false

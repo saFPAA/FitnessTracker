@@ -5,7 +5,6 @@ import com.Author.Fitness.Auth.dto.LoginRequest;
 import com.Author.Fitness.Auth.dto.RefreshRequest;
 import com.Author.Fitness.Exception.TooManyAttemptsException;
 import com.Author.Fitness.Security.CustomUserDetails;
-import com.Author.Fitness.Security.CustomUserDetailsService;
 import com.Author.Fitness.Security.JwtService;
 import com.Author.Fitness.Security.LoginRateLimiter;
 import com.Author.Fitness.User.UserService;
@@ -18,6 +17,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.Author.Fitness.Auth.dto.RegistrationResponse;
+import com.Author.Fitness.Email.EmailOutboxService;
+import com.Author.Fitness.User.UserEntity;
 
 import java.time.Duration;
 
@@ -29,23 +31,24 @@ public class AuthService {
     private final LoginRateLimiter loginRateLimiter;
     private final UserService userService;
     private final AuthenticationManager authenticationManager;
-    private final CustomUserDetailsService userDetailsService;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
+    private final EmailOutboxService emailOutboxService;
 
     @Transactional
-    public AuthResponse register(CreateUserRequest request, String clientIp){
+    public RegistrationResponse register(CreateUserRequest request, String clientIp) {
         Duration retryAfter = acquireRegistrationAttempt(clientIp);
         if (!retryAfter.isZero()) {
             throw new TooManyAttemptsException(retryAfter);
         }
 
-        userService.createUser(request);
+        UserEntity user = userService.createUserEntity(request);
 
-        CustomUserDetails userDetails = (CustomUserDetails) userDetailsService.loadUserByUsername(request.username());
+        emailOutboxService.enqueueVerification(user);
 
-        log.info("User registered and authenticated: {}", request.username());
-        return issueTokens(userDetails);
+        return new RegistrationResponse(
+                "Проверьте почту и перейдите по ссылке для подтверждения регистрации"
+        );
     }
 
     public AuthResponse login(LoginRequest request, String clientIp) {

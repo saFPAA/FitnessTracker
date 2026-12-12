@@ -156,7 +156,6 @@ public class RedisLoginRateLimiter implements LoginRateLimiter {
         );
     }
 
-    // БЕЗ ИЗМЕНЕНИЙ
     @Override
     public void recordPasswordChangeSuccess(Long userId, String clientIp) {
         redis.delete(passwordChangeKey(userId, clientIp));
@@ -173,6 +172,25 @@ public class RedisLoginRateLimiter implements LoginRateLimiter {
         );
 
         return (waitMs == null || waitMs <= 0) ? Duration.ZERO : Duration.ofMillis(waitMs);
+    }
+
+    @Override
+    public Duration acquireVerificationResendAttempt(String email, String clientIp) {
+        Duration ipWait = acquireSingle(
+                "fitness:verify-resend:ip:" + sha256(safeIp(clientIp)),
+                Duration.ofMinutes(15),
+                10
+        );
+
+        if (!ipWait.isZero()) {
+            return ipWait;
+        }
+
+        return acquireSingle(
+                "fitness:verify-resend:email:" + sha256(normalize(email)),
+                Duration.ofMinutes(1),
+                1
+        );
     }
 
     private String pairKey(String username, String clientIp) {

@@ -25,25 +25,28 @@ public class UserService {
 
 
     @Transactional
-    public UserResponse createUser(CreateUserRequest request){
+    public UserResponse createUser(CreateUserRequest request) {
+        return mapper.entityToResponse(createUserEntity(request));
+    }
+
+    @Transactional
+    public UserEntity createUserEntity(CreateUserRequest request) {
         if (userRepository.existsByUsername(request.username())) {
-            log.error("Failed to create user: username '{}' already taken", request.username());
             throw new EntityExistsException("Username already taken");
         }
 
         if (userRepository.existsByEmail(request.email())) {
-            log.error("Failed to create user: email '{}' already registered", request.email());
             throw new EntityExistsException("Email already registered");
         }
 
-        UserEntity entity = mapper.createRequestToEntity(request);
-        entity.setPassword(passwordEncoder.encode(request.password()));
-        entity.setRole(Role.USER);
-        entity.setEmailVerified(false);
+        UserEntity user = mapper.createRequestToEntity(request);
+        user.setPassword(passwordEncoder.encode(request.password()));
+        user.setRole(Role.USER);
+        user.setEmailVerified(false);
 
-        UserEntity createdUser = userRepository.save(entity);
-        log.info("User created with id: {}", createdUser.getId());
-        return mapper.entityToResponse(createdUser);
+        UserEntity saved = userRepository.save(user);
+        log.info("User created with id: {}", saved.getId());
+        return saved;
     }
 
     public UserResponse getUserById(Long id, CustomUserDetails currentUser){

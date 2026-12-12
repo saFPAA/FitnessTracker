@@ -3,6 +3,7 @@ package com.Author.Fitness.Auth;
 import com.Author.Fitness.Auth.dto.AuthResponse;
 import com.Author.Fitness.Auth.dto.LoginRequest;
 import com.Author.Fitness.Auth.dto.RefreshRequest;
+import com.Author.Fitness.Auth.dto.RegistrationResponse;
 import com.Author.Fitness.Security.ClientIpResolver;
 import com.Author.Fitness.User.dto.CreateUserRequest;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,6 +13,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.Author.Fitness.Auth.dto.VerifyEmailRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import com.Author.Fitness.Auth.dto.ResendVerificationRequest;
 
 @RestController
 @RequiredArgsConstructor
@@ -20,14 +25,14 @@ public class AuthController {
 
     private final ClientIpResolver clientIpResolver;
     private final AuthService service;
+    private final EmailVerificationService emailVerificationService;
 
     @PostMapping("/register")
-    public AuthResponse register(
+    public RegistrationResponse register(
             @Valid @RequestBody CreateUserRequest request,
             HttpServletRequest httpRequest
     ) {
-        String clientIp = clientIpResolver.resolve(httpRequest);
-        return service.register(request, clientIp);
+        return service.register(request, clientIpResolver.resolve(httpRequest));
     }
 
     @PostMapping("/login")
@@ -47,5 +52,23 @@ public class AuthController {
     @PostMapping("/logout")
     public void logout(@Valid @RequestBody RefreshRequest request){
         service.logout(request);
+    }
+
+    @PostMapping("/verify-email")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        emailVerificationService.verify(request.token());
+    }
+
+    @PostMapping("/resend-verification")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void resendVerification(
+            @Valid @RequestBody ResendVerificationRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        emailVerificationService.resend(
+                request.email(),
+                clientIpResolver.resolve(httpRequest)
+        );
     }
 }

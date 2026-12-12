@@ -53,6 +53,9 @@ services:
       MAIL_STARTTLS_ENABLED: "false"
       MAIL_FROM: "${MAIL_FROM:-no-reply@fitness.test}"
       FRONTEND_BASE_URL: "${FRONTEND_BASE_URL:-http://localhost:8080}"
+      MAIL_OUTBOX_SECRET: ${MAIL_OUTBOX_SECRET}
+      MAIL_OUTBOX_SALT: ${MAIL_OUTBOX_SALT}
+      MAIL_OUTBOX_WORKER_ENABLED: ${MAIL_OUTBOX_WORKER_ENABLED:-false}
     ports:
       - "127.0.0.1:8080:8080"
 

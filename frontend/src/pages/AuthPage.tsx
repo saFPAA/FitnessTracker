@@ -75,25 +75,37 @@ function LoginForm() {
       />
       <FormError message={error} />
       <Button disabled={isSubmitting}>{isSubmitting ? 'Входим…' : 'Войти'}</Button>
+      <Link to="/resend-verification" className="text-sm font-medium text-accent">Не пришло письмо подтверждения?</Link>
     </form>
   )
 }
 
 function RegisterForm() {
   const { register: signUp } = useAuth()
+  const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [shown, setShown] = useState(false)
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<RegisterValues>({
+  const { register, handleSubmit, getValues, formState: { errors, isSubmitting } } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
   })
   const onSubmit = handleSubmit(async (v) => {
     setError(null)
     try {
-      await signUp(v)
+      setMessage(await signUp(v))
     } catch (e) {
       setError(errText(e))
     }
   })
+  if (message) {
+    return (
+      <>
+        <p role="status">{message}</p>
+        <Link to="/resend-verification" state={{ email: getValues('email') }} className="mt-4 inline-block text-sm font-medium text-accent">
+          Запросить письмо ещё раз
+        </Link>
+      </>
+    )
+  }
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3.5">
       <Field label="Логин" autoComplete="username" autoCapitalize="none" autoCorrect="off" error={errors.username?.message} {...register('username')} />
