@@ -81,32 +81,22 @@ function LoginForm() {
   )
 }
 
-function RegisterForm() {
+function RegisterForm({ onRegistered }: { onRegistered: (email: string, message: string) => void }) {
   const { register: signUp } = useAuth()
-  const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [shown, setShown] = useState(false)
-  const { register, handleSubmit, getValues, formState: { errors, isSubmitting } } = useForm<RegisterValues>({
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
   })
   const onSubmit = handleSubmit(async (v) => {
     setError(null)
     try {
-      setMessage(await signUp(v))
+      const message = await signUp(v)
+      onRegistered(v.email, message)
     } catch (e) {
       setError(errText(e))
     }
   })
-  if (message) {
-    return (
-      <>
-        <p role="status">{message}</p>
-        <Link to="/resend-verification" state={{ email: getValues('email') }} className="mt-4 inline-block text-sm font-medium text-accent">
-          Запросить письмо ещё раз
-        </Link>
-      </>
-    )
-  }
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3.5">
       <Field label="Логин" autoComplete="username" autoCapitalize="none" autoCorrect="off" error={errors.username?.message} {...register('username')} />
@@ -125,22 +115,37 @@ function RegisterForm() {
   )
 }
 
+function RegisterScreen() {
+  const [confirmation, setConfirmation] = useState<{ email: string; message: string } | null>(null)
+  if (confirmation) return (
+    <Frame title="Проверьте почту" lead={`Адрес для подтверждения: ${confirmation.email}`}
+      footer={<Link to="/login" className="font-medium text-accent">Перейти ко входу</Link>}>
+      <p role="status">{confirmation.message}</p>
+      <Link to="/resend-verification" state={{ email: confirmation.email }} className="mt-4 inline-block text-sm font-medium text-accent">
+        Запросить письмо ещё раз
+      </Link>
+    </Frame>
+  )
+  return (
+    <Frame
+      title="Новый аккаунт"
+      lead="Логин и почта должны быть уникальными."
+      footer={<>Уже есть аккаунт? <Link to="/login" className="font-medium text-accent">Войти</Link></>}
+    >
+      <RegisterForm onRegistered={(email, message) => setConfirmation({ email, message })} />
+    </Frame>
+  )
+}
+
 export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
-  return mode === 'login' ? (
+  if (mode === 'register') return <RegisterScreen />
+  return (
     <Frame
       title="Вход"
       lead="Войдите, чтобы вести дневник тренировок."
       footer={<>Нет аккаунта? <Link to="/register" className="font-medium text-accent">Создать</Link></>}
     >
       <LoginForm />
-    </Frame>
-  ) : (
-    <Frame
-      title="Новый аккаунт"
-      lead="Логин и почта должны быть уникальными."
-      footer={<>Уже есть аккаунт? <Link to="/login" className="font-medium text-accent">Войти</Link></>}
-    >
-      <RegisterForm />
     </Frame>
   )
 }
