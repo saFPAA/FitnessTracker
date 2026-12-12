@@ -34,6 +34,7 @@ public class JwtService {
         return Jwts.builder()
                 .subject(userDetails.getUsername())
                 .claim("userId", userDetails.getId())
+                .claim("tokenVersion", userDetails.getUser().getTokenVersion())
                 .claim("role", userDetails.getUser().getRole().name())
                 .issuedAt(now)
                 .expiration(expiry)
@@ -65,10 +66,17 @@ public class JwtService {
 
     public boolean isTokenValid(String token, CustomUserDetails userDetails) {
         try {
-            String username = extractUsername(token);
-            return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
-        } catch (Exception e) {
-            log.error("Token validation failed", e);
+            Claims claims = extractAllClaims(token);
+            Long tokenVersion = claims.get("tokenVersion", Long.class);
+            Long userId = claims.get("userId", Long.class);
+
+            return userDetails.getUsername().equals(claims.getSubject())
+                    && userDetails.getId().equals(userId)
+                    && tokenVersion != null
+                    && tokenVersion.longValue() == userDetails.getUser().getTokenVersion()
+                    && claims.getExpiration() != null
+                    && claims.getExpiration().after(new Date());
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException e) {
             return false;
         }
     }

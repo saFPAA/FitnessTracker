@@ -8,14 +8,17 @@ import HistoryPage from './pages/HistoryPage'
 import ProfilePage from './pages/ProfilePage'
 import TodayPage from './pages/TodayPage'
 import VerifyEmailPage from './pages/VerifyEmailPage'
-import ResendVerificationPage from './pages/ResendVerificationPage'
+import EmailRequestPage from './pages/EmailRequestPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 import WorkoutPage from './pages/WorkoutPage'
 
 export default function App() {
   return (
     <Routes>
       <Route path="verify-email" element={<VerifyEmailPage />} />
-      <Route path="resend-verification" element={<ResendVerificationPage />} />
+      <Route path="resend-verification" element={<EmailRequestPage purpose="verification" />} />
+      <Route path="forgot-password" element={<EmailRequestPage key="reset" purpose="password-reset" />} />
+      <Route path="reset-password" element={<ResetPasswordPage />} />
       <Route element={<PublicOnly />}>
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />

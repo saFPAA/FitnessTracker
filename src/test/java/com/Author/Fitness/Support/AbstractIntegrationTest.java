@@ -1,5 +1,6 @@
 package com.Author.Fitness.Support;
 
+import com.Author.Fitness.Auth.dto.ActionTokenType;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -78,12 +79,16 @@ public abstract class AbstractIntegrationTest {
                 .andExpect(status().isOk());
     }
 
-    protected void verifyEmail(String username) throws Exception {
+    protected String queuedActionToken(String username, ActionTokenType type) {
         String encryptedToken = jdbc.queryForObject("""
                 SELECT encrypted_token FROM email_outbox
-                WHERE user_id = ? AND type = 'EMAIL_VERIFICATION'
-                """, String.class, userId(username));
-        String token = outboxEncryptor.decrypt(encryptedToken);
+                WHERE user_id = ? AND type = ?
+                """, String.class, userId(username), type.name());
+        return outboxEncryptor.decrypt(encryptedToken);
+    }
+
+    protected void verifyEmail(String username) throws Exception {
+        String token = queuedActionToken(username, ActionTokenType.EMAIL_VERIFICATION);
         mockMvc.perform(post("/api/auth/verify-email").contentType(APPLICATION_JSON)
                         .content("{\"token\":\"" + token + "\"}"))
                 .andExpect(status().isNoContent());
@@ -193,7 +198,7 @@ public abstract class AbstractIntegrationTest {
                 "SELECT count(*) FROM workout_exercises WHERE workout_id = ?", Integer.class, workoutId);
     }
 
-    private Tokens tokensFrom(ResultActions result) throws Exception {
+    protected Tokens tokensFrom(ResultActions result) throws Exception {
         String json = result.andReturn().getResponse().getContentAsString();
         String access = JsonPath.read(json, "$.accessToken");
         String refresh = JsonPath.read(json, "$.refreshToken");

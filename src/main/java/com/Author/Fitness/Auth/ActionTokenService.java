@@ -79,6 +79,24 @@ public class ActionTokenService {
         return entity.getUser().getId();
     }
 
+    @Transactional
+    public UserEntity consumePasswordReset(String rawToken) {
+        if (rawToken == null || !rawToken.matches("[A-Za-z0-9_-]{43}")) {
+            throw new InvalidActionTokenException();
+        }
+
+        ActionTokenType type = ActionTokenType.PASSWORD_RESET;
+
+        UserEntity user = repository.findOwnerForUpdate(
+                hash(rawToken), type, Instant.now()
+        ).orElseThrow(InvalidActionTokenException::new);
+
+        consume(rawToken, type);
+        repository.invalidateUnused(user.getId(), type, Instant.now());
+
+        return user;
+    }
+
     private String hash(String rawToken) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

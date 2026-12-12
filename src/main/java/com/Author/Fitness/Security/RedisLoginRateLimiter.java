@@ -193,6 +193,25 @@ public class RedisLoginRateLimiter implements LoginRateLimiter {
         );
     }
 
+    @Override
+    public Duration acquirePasswordResetEmailAttempt(String email, String clientIp) {
+        Duration ipWait = acquireSingle(
+                "fitness:password-reset:ip:" + sha256(safeIp(clientIp)),
+                Duration.ofMinutes(15),
+                10
+        );
+
+        if (!ipWait.isZero()) {
+            return ipWait;
+        }
+
+        return acquireSingle(
+                "fitness:password-reset:email:" + sha256(normalize(email)),
+                Duration.ofMinutes(1),
+                1
+        );
+    }
+
     private String pairKey(String username, String clientIp) {
         return "fitness:login:pair:" + sha256(
                 normalize(username) + "\u0000" + safeIp(clientIp)

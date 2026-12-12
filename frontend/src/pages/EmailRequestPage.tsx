@@ -5,20 +5,23 @@ import { authApi } from '../api/auth'
 import { ApiError } from '../api/client'
 import { Button, Field } from '../components/ui'
 
-export default function ResendVerificationPage() {
+export default function EmailRequestPage({ purpose }: { purpose: 'verification' | 'password-reset' }) {
+  const reset = purpose === 'password-reset'
   const { state } = useLocation()
   const [email, setEmail] = useState<string>(typeof state?.email === 'string' ? state.email : '')
   const { mutate, isPending, isSuccess, error } = useMutation({
-    mutationFn: authApi.resendVerification,
+    mutationFn: reset ? authApi.forgotPassword : authApi.resendVerification,
     retry: false,
   })
 
   return (
     <main className="mx-auto max-w-md px-5 pt-[calc(env(safe-area-inset-top)+2.5rem)]">
-      <h1 className="text-4xl font-bold tracking-tight">Новое письмо подтверждения</h1>
+      <h1 className="text-4xl font-bold tracking-tight">{reset ? 'Восстановление пароля' : 'Новое письмо подтверждения'}</h1>
       <div className="mt-7 rounded-3xl border border-line bg-surface p-5">
         {isSuccess ? (
-          <p role="status">Если для этого адреса ожидается подтверждение, письмо придёт на почту.</p>
+          <p role="status">{reset
+            ? 'Если почта привязана к аккаунту и подтверждена, на неё придёт ссылка для сброса пароля.'
+            : 'Если для этого адреса ожидается подтверждение, письмо придёт на почту.'}</p>
         ) : (
           <form className="flex flex-col gap-4" onSubmit={(event) => {
             event.preventDefault()

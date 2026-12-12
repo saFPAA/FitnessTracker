@@ -17,6 +17,8 @@ import com.Author.Fitness.Auth.dto.VerifyEmailRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import com.Author.Fitness.Auth.dto.ResendVerificationRequest;
+import com.Author.Fitness.Auth.dto.ForgotPasswordRequest;
+import com.Author.Fitness.Auth.dto.ResetPasswordRequest;
 
 @RestController
 @RequiredArgsConstructor
@@ -26,6 +28,7 @@ public class AuthController {
     private final ClientIpResolver clientIpResolver;
     private final AuthService service;
     private final EmailVerificationService emailVerificationService;
+    private final PasswordResetService passwordResetService;
 
     @PostMapping("/register")
     public RegistrationResponse register(
@@ -70,5 +73,23 @@ public class AuthController {
                 request.email(),
                 clientIpResolver.resolve(httpRequest)
         );
+    }
+
+    @PostMapping("/forgot-password")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        passwordResetService.requestReset(
+                request.email(),
+                clientIpResolver.resolve(httpRequest)
+        );
+    }
+
+    @PostMapping("/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.reset(request.token(), request.newPassword());
     }
 }

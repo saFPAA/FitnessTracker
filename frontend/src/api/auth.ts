@@ -6,6 +6,10 @@ export const authApi = {
     apiPublic<AuthResponse>('/api/auth/login', body),
   register: (body: { username: string; email: string; password: string }) =>
     apiPublic<{ message: string }>('/api/auth/register', body),
+  forgotPassword: (email: string) =>
+    apiPublic<void>('/api/auth/forgot-password', { email }),
+  resetPassword: (token: string, newPassword: string) =>
+    apiPublic<void>('/api/auth/reset-password', { token, newPassword }),
   verifyEmail: (token: string) =>
     apiPublic<void>('/api/auth/verify-email', { token }),
   resendVerification: (email: string) =>

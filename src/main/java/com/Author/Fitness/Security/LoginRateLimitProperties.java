@@ -41,4 +41,6 @@ public class LoginRateLimitProperties {
     @Min(1)
     private int maxAttemptsPerLogin = 30;
 
+
+
 }

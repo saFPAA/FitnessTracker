@@ -42,6 +42,11 @@ public class UserEntity {
     @CreationTimestamp
     private LocalDateTime createdAt;
 
+    @Column(name = "token_version", nullable = false)
+    private long tokenVersion;
+
+
+
     @OneToMany(
             mappedBy = "user",
             cascade = CascadeType.ALL,
@@ -49,5 +54,9 @@ public class UserEntity {
     )
     private List<WorkoutEntity> workouts;
 
+    public void changePasswordHash(String encodedPassword) {
+        this.password = encodedPassword;
+        this.tokenVersion++;
+    }
 
 }

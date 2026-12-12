@@ -8,7 +8,9 @@ import com.Author.Fitness.Security.CustomUserDetails;
 import com.Author.Fitness.Security.JwtService;
 import com.Author.Fitness.Security.LoginRateLimiter;
 import com.Author.Fitness.User.dto.ChangePasswordRequest;
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
@@ -29,6 +31,7 @@ public class PasswordService {
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
     private final JwtService jwtService;
+    private final EntityManager entityManager;
 
 
     @Transactional
@@ -44,13 +47,14 @@ public class PasswordService {
 
         UserEntity user = userRepository.findById(currentUserId)
                 .orElseThrow(() -> new EntityNotFoundException("User not found"));
+        entityManager.refresh(user, LockModeType.PESSIMISTIC_WRITE);
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())){
             throw new InvalidCurrentPasswordException();
         }
 
 
-        user.setPassword(passwordEncoder.encode(request.newPassword()));
+        user.changePasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
         recordPasswordChangeSuccess(currentUserId, clientIp);
 

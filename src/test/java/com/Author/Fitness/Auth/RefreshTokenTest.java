@@ -1,5 +1,6 @@
 package com.Author.Fitness.Auth;
 
+import com.Author.Fitness.Auth.dto.ActionTokenType;
 import com.Author.Fitness.Support.AbstractIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -158,11 +159,11 @@ public class RefreshTokenTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Rejects the refresh token issued before the password change")
-    void oldRefreshTokenIsRejectedAfterPasswordChange() throws Exception {
+    @DisplayName("Changing the password invalidates old sessions and issues a working pair")
+    void passwordChangeReplacesOldSessions() throws Exception {
         Tokens oldTokens = registerAndLogin("PasswordUser");
 
-        mockMvc.perform(patch("/api/user/me/password")
+        Tokens fresh = tokensFrom(mockMvc.perform(patch("/api/user/me/password")
                         .header("Authorization", bearer(oldTokens))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -171,10 +172,40 @@ public class RefreshTokenTest extends AbstractIntegrationTest {
                               "newPassword": "new-password-123"
                             }
                             """))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk()));
+        assertSessionsReplaced(oldTokens, fresh);
+    }
 
-        refreshRaw(oldTokens.refresh())
+    @Test
+    void passwordResetInvalidatesOldSessionsAndAllowsLoginWithNewPassword() throws Exception {
+        Tokens old = registerAndLogin("RecoverUser");
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"RecoverUser@example.com"}
+                                """))
+                .andExpect(status().isAccepted());
+
+        String token = queuedActionToken("RecoverUser", ActionTokenType.PASSWORD_RESET);
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"%s","newPassword":"new-password-123"}
+                                """.formatted(token)))
+                .andExpect(status().isNoContent());
+
+        assertSessionsReplaced(old, login("RecoverUser", "new-password-123"));
+    }
+
+    private void assertSessionsReplaced(Tokens old, Tokens fresh) throws Exception {
+        mockMvc.perform(get("/api/exercise").header("Authorization", bearer(old)))
                 .andExpect(status().isUnauthorized());
+        refreshRaw(old.refresh()).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/exercise").header("Authorization", bearer(fresh)))
+                .andExpect(status().isOk());
+        Tokens rotated = refresh(fresh.refresh());
+        mockMvc.perform(get("/api/exercise").header("Authorization", bearer(rotated)))
+                .andExpect(status().isOk());
     }
 
     private int concurrentRefreshStatus(String refreshToken, CountDownLatch ready, CountDownLatch start) throws Exception {

@@ -36,4 +36,7 @@ public class RefreshTokenEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     @CreationTimestamp
     private LocalDateTime createdAt;
+
+    @Column(name = "token_version", nullable = false)
+    private long tokenVersion;
 }

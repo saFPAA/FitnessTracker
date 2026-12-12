@@ -37,6 +37,7 @@ public class RefreshTokenService {
         RefreshTokenEntity entity = RefreshTokenEntity.builder()
                 .tokenHash(hash(rawToken))
                 .user(user)
+                .tokenVersion(user.getTokenVersion())
                 .expiresAt(LocalDateTime.now().plusDays(refreshExpirationDays))
                 .revoked(false)
                 .build();
@@ -50,6 +51,12 @@ public class RefreshTokenService {
         RefreshTokenEntity stored = repository.findByTokenHashForUpdate(hash(rawToken))
                 .orElseThrow(() -> new InvalidRefreshTokenException("Invalid refresh token"));
 
+        UserEntity user = stored.getUser();
+
+        if (stored.getTokenVersion() != user.getTokenVersion()) {
+            throw new InvalidRefreshTokenException("Invalid refresh token");
+        }
+
         if (stored.isRevoked()) {
             log.error("Refresh token reuse detected for user id: {}", stored.getUser().getId());
             repository.revokeAllByUserId(stored.getUser().getId());
@@ -60,7 +67,6 @@ public class RefreshTokenService {
             throw new InvalidRefreshTokenException("Refresh token expired");
         }
 
-        UserEntity user = stored.getUser();
         stored.setRevoked(true);
 
         if (!user.isEmailVerified()) {

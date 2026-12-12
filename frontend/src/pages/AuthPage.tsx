@@ -75,6 +75,7 @@ function LoginForm() {
       />
       <FormError message={error} />
       <Button disabled={isSubmitting}>{isSubmitting ? 'Входим…' : 'Войти'}</Button>
+      <Link to="/forgot-password" className="text-sm font-medium text-accent">Забыли пароль?</Link>
       <Link to="/resend-verification" className="text-sm font-medium text-accent">Не пришло письмо подтверждения?</Link>
     </form>
   )

@@ -15,4 +15,6 @@ public interface LoginRateLimiter {
     void recordPasswordChangeSuccess(Long userId, String clientIp);
 
     Duration acquireVerificationResendAttempt(String email, String clientIp);
+
+    Duration acquirePasswordResetEmailAttempt(String email, String clientIp);
 }

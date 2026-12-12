@@ -9,6 +9,7 @@ import com.Author.Fitness.Security.CustomUserDetails;
 import com.Author.Fitness.Security.JwtService;
 import com.Author.Fitness.Security.LoginRateLimiter;
 import com.Author.Fitness.User.dto.ChangePasswordRequest;
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -46,6 +47,9 @@ public class PasswordServiceTest {
     @Mock
     private LoginRateLimiter loginRateLimiter;
 
+    @Mock
+    private EntityManager entityManager;
+
     private PasswordService passwordService;
     private UserEntity user;
 
@@ -56,7 +60,8 @@ public class PasswordServiceTest {
                 userRepository,
                 passwordEncoder,
                 refreshTokenService,
-                jwtService
+                jwtService,
+                entityManager
         );
 
         lenient().when(loginRateLimiter.acquirePasswordChangeAttempt(anyLong(), any()))
@@ -86,6 +91,7 @@ public class PasswordServiceTest {
         AuthResponse result = passwordService.changePassword(1L, request, "127.0.0.1");
 
         assertThat(user.getPassword()).isEqualTo("new-hash");
+        assertThat(user.getTokenVersion()).isEqualTo(1L);
         assertThat(result.accessToken()).isEqualTo("new-access");
         assertThat(result.refreshToken()).isEqualTo("new-refresh");
 
@@ -233,6 +239,7 @@ public class PasswordServiceTest {
 
         assertThat(result.accessToken()).isEqualTo("new-access");
         assertThat(user.getPassword()).isEqualTo("new-hash");
+        assertThat(user.getTokenVersion()).isEqualTo(1L);
     }
 
     @Test
