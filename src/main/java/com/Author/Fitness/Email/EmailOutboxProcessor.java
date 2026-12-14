@@ -61,11 +61,18 @@ public class EmailOutboxProcessor {
         try {
             String token = outboxEncryptor.decrypt(job.encryptedToken());
 
-            switch (job.type()) {
-                case EMAIL_VERIFICATION ->
-                        emailService.sendVerificationEmail(job.recipient(), token);
-                case PASSWORD_RESET ->
-                        emailService.sendPasswordResetEmail(job.recipient(), token);
+            if (token.matches("[0-9]{6}")) {
+                String subject = switch (job.type()) {
+                    case EMAIL_VERIFICATION -> "Подтверждение почты";
+                    case PASSWORD_RESET -> "Сброс пароля";
+                };
+                emailService.sendCode(job.recipient(), subject, token);
+            } else {
+                // В очереди до обновления могли остаться письма со ссылками.
+                switch (job.type()) {
+                    case EMAIL_VERIFICATION -> emailService.sendVerificationEmail(job.recipient(), token);
+                    case PASSWORD_RESET -> emailService.sendPasswordResetEmail(job.recipient(), token);
+                }
             }
         } catch (RuntimeException e) {
             // повтор через 1 2 4 8, затем максимум через 15 минут

@@ -1,6 +1,8 @@
 package com.Author.Fitness.User;
 
+import com.Author.Fitness.Auth.ActionTokenRepository;
 import com.Author.Fitness.Auth.RefreshTokenService;
+import com.Author.Fitness.Auth.dto.ActionTokenType;
 import com.Author.Fitness.Auth.dto.AuthResponse;
 import com.Author.Fitness.Exception.InvalidCurrentPasswordException;
 import com.Author.Fitness.Exception.TooManyAttemptsException;
@@ -19,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.time.Instant;
 
 
 @Service
@@ -32,6 +35,7 @@ public class PasswordService {
     private final RefreshTokenService refreshTokenService;
     private final JwtService jwtService;
     private final EntityManager entityManager;
+    private final ActionTokenRepository actionTokens;
 
 
     @Transactional
@@ -58,6 +62,7 @@ public class PasswordService {
         userRepository.save(user);
         recordPasswordChangeSuccess(currentUserId, clientIp);
 
+        actionTokens.invalidateUnused(currentUserId, ActionTokenType.PASSWORD_RESET, Instant.now());
         refreshTokenService.revokeAllForUser(currentUserId);
 
         CustomUserDetails userDetails = new CustomUserDetails(user);

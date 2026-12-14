@@ -1,7 +1,7 @@
 package com.Author.Fitness.Auth;
 
 import com.Author.Fitness.Auth.dto.ActionTokenType;
-import com.Author.Fitness.Email.EmailOutboxService;
+import com.Author.Fitness.Exception.InvalidEmailCodeException;
 import com.Author.Fitness.Exception.TooManyAttemptsException;
 import com.Author.Fitness.Security.LoginRateLimiter;
 import com.Author.Fitness.User.UserEntity;
@@ -17,11 +17,11 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class PasswordResetService {
 
-    private static final Duration RESET_LINK_LIFETIME = Duration.ofMinutes(20);
+    private static final Duration RESET_TOKEN_LIFETIME = Duration.ofMinutes(10);
 
     private final LoginRateLimiter rateLimiter;
     private final UserRepository userRepository;
-    private final EmailOutboxService emailOutboxService;
+    private final EmailCodeService emailCodeService;
     private final ActionTokenService actionTokenService;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
@@ -34,11 +34,15 @@ public class PasswordResetService {
         }
 
         userRepository.findByEmailAndEmailVerifiedTrue(email)
-                .ifPresent(user -> emailOutboxService.enqueue(
-                        user,
-                        ActionTokenType.PASSWORD_RESET,
-                        RESET_LINK_LIFETIME
-                ));
+                .ifPresent(user -> emailCodeService.issue(user, ActionTokenType.PASSWORD_RESET));
+    }
+
+    @Transactional(noRollbackFor = InvalidEmailCodeException.class)
+    public String verifyCode(String email, String code) {
+        UserEntity user = userRepository.findByEmailAndEmailVerifiedTrue(email)
+                .orElseThrow(InvalidEmailCodeException::new);
+        emailCodeService.consume(user, ActionTokenType.PASSWORD_RESET, code);
+        return actionTokenService.create(user, ActionTokenType.PASSWORD_RESET, RESET_TOKEN_LIFETIME);
     }
 
     @Transactional

@@ -1,6 +1,9 @@
 package com.Author.Fitness.Auth;
 
 import com.Author.Fitness.Auth.dto.AuthResponse;
+import com.Author.Fitness.Auth.dto.EmailCodeRequest;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import com.Author.Fitness.Auth.dto.LoginRequest;
 import com.Author.Fitness.Auth.dto.RefreshRequest;
 import com.Author.Fitness.Auth.dto.RegistrationResponse;
@@ -63,6 +66,12 @@ public class AuthController {
         emailVerificationService.verify(request.token());
     }
 
+    @PostMapping("/verify-email-code")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void verifyEmailCode(@Valid @RequestBody EmailCodeRequest request) {
+        emailVerificationService.verifyCode(request.email(), request.code());
+    }
+
     @PostMapping("/resend-verification")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void resendVerification(
@@ -85,6 +94,14 @@ public class AuthController {
                 request.email(),
                 clientIpResolver.resolve(httpRequest)
         );
+    }
+
+    public record ResetTokenResponse(String token) {}
+
+    @PostMapping("/verify-reset-code")
+    public ResponseEntity<ResetTokenResponse> verifyResetCode(@Valid @RequestBody EmailCodeRequest request) {
+        String token = passwordResetService.verifyCode(request.email(), request.code());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ResetTokenResponse(token));
     }
 
     @PostMapping("/reset-password")

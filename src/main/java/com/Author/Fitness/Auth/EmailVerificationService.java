@@ -7,7 +7,7 @@ import com.Author.Fitness.User.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.Author.Fitness.Email.EmailOutboxService;
+import com.Author.Fitness.Exception.InvalidEmailCodeException;
 import com.Author.Fitness.Exception.TooManyAttemptsException;
 import com.Author.Fitness.Security.LoginRateLimiter;
 
@@ -19,7 +19,7 @@ public class EmailVerificationService {
 
     private final ActionTokenService actionTokenService;
     private final UserRepository userRepository;
-    private final EmailOutboxService emailOutboxService;
+    private final EmailCodeService emailCodeService;
     private final LoginRateLimiter loginRateLimiter;
 
     @Transactional
@@ -35,6 +35,14 @@ public class EmailVerificationService {
         user.setEmailVerified(true);
     }
 
+    @Transactional(noRollbackFor = InvalidEmailCodeException.class)
+    public void verifyCode(String email, String code) {
+        UserEntity user = userRepository.findByEmailAndEmailVerifiedFalse(email)
+                .orElseThrow(InvalidEmailCodeException::new);
+        emailCodeService.consume(user, ActionTokenType.EMAIL_VERIFICATION, code);
+        user.setEmailVerified(true);
+    }
+
     @Transactional
     public void resend(String email, String clientIp) {
         Duration retryAfter =
@@ -45,6 +53,6 @@ public class EmailVerificationService {
         }
 
         userRepository.findByEmailAndEmailVerifiedFalse(email)
-                .ifPresent(emailOutboxService::enqueueVerification);
+                .ifPresent(user -> emailCodeService.issue(user, ActionTokenType.EMAIL_VERIFICATION));
     }
 }

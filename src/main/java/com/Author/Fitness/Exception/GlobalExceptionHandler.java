@@ -51,6 +51,11 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), message), HttpStatus.BAD_REQUEST);
     }
 
+    @ExceptionHandler(InvalidEmailCodeException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidEmailCode(InvalidEmailCodeException e) {
+        return ResponseEntity.badRequest().body(new ErrorResponse(400, e.getMessage()));
+    }
+
     @ExceptionHandler(InvalidActionTokenException.class)
     public ResponseEntity<ErrorResponse> handleInvalidActionToken(
             InvalidActionTokenException e

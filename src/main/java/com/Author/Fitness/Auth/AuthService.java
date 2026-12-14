@@ -18,7 +18,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.Author.Fitness.Auth.dto.RegistrationResponse;
-import com.Author.Fitness.Email.EmailOutboxService;
+import com.Author.Fitness.Auth.dto.ActionTokenType;
 import com.Author.Fitness.User.UserEntity;
 
 import java.time.Duration;
@@ -33,7 +33,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
-    private final EmailOutboxService emailOutboxService;
+    private final EmailCodeService emailCodeService;
 
     @Transactional
     public RegistrationResponse register(CreateUserRequest request, String clientIp) {
@@ -44,10 +44,10 @@ public class AuthService {
 
         UserEntity user = userService.createUserEntity(request);
 
-        emailOutboxService.enqueueVerification(user);
+        emailCodeService.issue(user, ActionTokenType.EMAIL_VERIFICATION);
 
         return new RegistrationResponse(
-                "Проверьте почту и перейдите по ссылке для подтверждения регистрации"
+                "Введите шестизначный код из письма, чтобы подтвердить почту."
         );
     }
 

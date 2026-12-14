@@ -1,5 +1,6 @@
 package com.Author.Fitness.Email;
 
+import com.Author.Fitness.Auth.EmailCodeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -12,6 +13,18 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
     private final EmailProperties properties;
+
+    public void sendCode(String recipient, String subject, String code) {
+        String text = """
+                %s в Fitness Tracker
+
+                Ваш код: %s
+
+                Код действует %d минут. Никому его не сообщайте.
+                Если вы не запрашивали код, проигнорируйте это письмо.
+                """.formatted(subject, code, EmailCodeService.LIFETIME.toMinutes());
+        send(recipient, subject + " — Fitness Tracker", text);
+    }
 
     public void sendVerificationEmail(String recipient, String rawToken) {
         String link = buildLink("/verify-email", rawToken);

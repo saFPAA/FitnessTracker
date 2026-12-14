@@ -1,6 +1,8 @@
 package com.Author.Fitness.User;
 
 
+import com.Author.Fitness.Auth.ActionTokenRepository;
+import com.Author.Fitness.Auth.dto.ActionTokenType;
 import com.Author.Fitness.Auth.RefreshTokenService;
 import com.Author.Fitness.Auth.dto.AuthResponse;
 import com.Author.Fitness.Exception.InvalidCurrentPasswordException;
@@ -50,6 +52,9 @@ public class PasswordServiceTest {
     @Mock
     private EntityManager entityManager;
 
+    @Mock
+    private ActionTokenRepository actionTokens;
+
     private PasswordService passwordService;
     private UserEntity user;
 
@@ -61,7 +66,8 @@ public class PasswordServiceTest {
                 passwordEncoder,
                 refreshTokenService,
                 jwtService,
-                entityManager
+                entityManager,
+                actionTokens
         );
 
         lenient().when(loginRateLimiter.acquirePasswordChangeAttempt(anyLong(), any()))
@@ -96,6 +102,7 @@ public class PasswordServiceTest {
         assertThat(result.refreshToken()).isEqualTo("new-refresh");
 
         verify(userRepository).save(user);
+        verify(actionTokens).invalidateUnused(eq(1L), eq(ActionTokenType.PASSWORD_RESET), any());
         verify(refreshTokenService).revokeAllForUser(1L);
         verify(refreshTokenService).create(user);
     }

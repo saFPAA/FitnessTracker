@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -76,12 +76,12 @@ function LoginForm() {
       <FormError message={error} />
       <Button disabled={isSubmitting}>{isSubmitting ? 'Входим…' : 'Войти'}</Button>
       <Link to="/forgot-password" className="text-sm font-medium text-accent">Забыли пароль?</Link>
-      <Link to="/resend-verification" className="text-sm font-medium text-accent">Не пришло письмо подтверждения?</Link>
     </form>
   )
 }
 
-function RegisterForm({ onRegistered }: { onRegistered: (email: string, message: string) => void }) {
+function RegisterForm() {
+  const navigate = useNavigate()
   const { register: signUp } = useAuth()
   const [error, setError] = useState<string | null>(null)
   const [shown, setShown] = useState(false)
@@ -91,8 +91,8 @@ function RegisterForm({ onRegistered }: { onRegistered: (email: string, message:
   const onSubmit = handleSubmit(async (v) => {
     setError(null)
     try {
-      const message = await signUp(v)
-      onRegistered(v.email, message)
+      await signUp(v)
+      navigate('/resend-verification', { replace: true, state: { email: v.email, codeSent: true } })
     } catch (e) {
       setError(errText(e))
     }
@@ -116,23 +116,13 @@ function RegisterForm({ onRegistered }: { onRegistered: (email: string, message:
 }
 
 function RegisterScreen() {
-  const [confirmation, setConfirmation] = useState<{ email: string; message: string } | null>(null)
-  if (confirmation) return (
-    <Frame title="Проверьте почту" lead={`Адрес для подтверждения: ${confirmation.email}`}
-      footer={<Link to="/login" className="font-medium text-accent">Перейти ко входу</Link>}>
-      <p role="status">{confirmation.message}</p>
-      <Link to="/resend-verification" state={{ email: confirmation.email }} className="mt-4 inline-block text-sm font-medium text-accent">
-        Запросить письмо ещё раз
-      </Link>
-    </Frame>
-  )
   return (
     <Frame
       title="Новый аккаунт"
       lead="Логин и почта должны быть уникальными."
       footer={<>Уже есть аккаунт? <Link to="/login" className="font-medium text-accent">Войти</Link></>}
     >
-      <RegisterForm onRegistered={(email, message) => setConfirmation({ email, message })} />
+      <RegisterForm />
     </Frame>
   )
 }

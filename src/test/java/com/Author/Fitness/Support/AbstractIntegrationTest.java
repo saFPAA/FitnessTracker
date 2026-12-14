@@ -79,7 +79,7 @@ public abstract class AbstractIntegrationTest {
                 .andExpect(status().isOk());
     }
 
-    protected String queuedActionToken(String username, ActionTokenType type) {
+    protected String queuedCode(String username, ActionTokenType type) {
         String encryptedToken = jdbc.queryForObject("""
                 SELECT encrypted_token FROM email_outbox
                 WHERE user_id = ? AND type = ?
@@ -87,11 +87,16 @@ public abstract class AbstractIntegrationTest {
         return outboxEncryptor.decrypt(encryptedToken);
     }
 
+    protected ResultActions submitCode(String endpoint, String username, String code) throws Exception {
+        return mockMvc.perform(post("/api/auth/" + endpoint).contentType(APPLICATION_JSON)
+                .content("""
+                        {"email":"%s@example.com","code":"%s"}
+                        """.formatted(username, code)));
+    }
+
     protected void verifyEmail(String username) throws Exception {
-        String token = queuedActionToken(username, ActionTokenType.EMAIL_VERIFICATION);
-        mockMvc.perform(post("/api/auth/verify-email").contentType(APPLICATION_JSON)
-                        .content("{\"token\":\"" + token + "\"}"))
-                .andExpect(status().isNoContent());
+        String code = queuedCode(username, ActionTokenType.EMAIL_VERIFICATION);
+        submitCode("verify-email-code", username, code).andExpect(status().isNoContent());
     }
 
     protected void registerVerified(String username) throws Exception {

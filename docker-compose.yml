@@ -47,10 +47,13 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      MAIL_HOST: mailpit
-      MAIL_PORT: "1025"
-      MAIL_SMTP_AUTH: "false"
-      MAIL_STARTTLS_ENABLED: "false"
+      MAIL_HOST: "${MAIL_HOST:-mailpit}"
+      MAIL_PORT: "${MAIL_PORT:-1025}"
+      MAIL_USERNAME: "${MAIL_USERNAME:-}"
+      MAIL_PASSWORD: "${MAIL_PASSWORD:-}"
+      MAIL_SMTP_AUTH: "${MAIL_SMTP_AUTH:-false}"
+      MAIL_SSL_ENABLED: "${MAIL_SSL_ENABLED:-false}"
+      MAIL_STARTTLS_ENABLED: "${MAIL_STARTTLS_ENABLED:-false}"
       MAIL_FROM: "${MAIL_FROM:-no-reply@fitness.test}"
       FRONTEND_BASE_URL: "${FRONTEND_BASE_URL:-http://localhost:8080}"
       MAIL_OUTBOX_SECRET: ${MAIL_OUTBOX_SECRET}

@@ -2,6 +2,7 @@ package com.Author.Fitness.Auth;
 
 import com.Author.Fitness.Auth.dto.ActionTokenType;
 import com.Author.Fitness.Support.AbstractIntegrationTest;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -186,7 +187,18 @@ public class RefreshTokenTest extends AbstractIntegrationTest {
                                 """))
                 .andExpect(status().isAccepted());
 
-        String token = queuedActionToken("RecoverUser", ActionTokenType.PASSWORD_RESET);
+        String code = queuedCode("RecoverUser", ActionTokenType.PASSWORD_RESET);
+        assertTrue(code.matches("[0-9]{6}"));
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"%s","newPassword":"new-password-123"}
+                                """.formatted(code)))
+                .andExpect(status().isBadRequest());
+        var result = submitCode("verify-reset-code", "RecoverUser", code)
+                .andExpect(status().isOk()).andReturn();
+        String token = JsonPath.read(result.getResponse().getContentAsString(), "$.token");
+        submitCode("verify-reset-code", "RecoverUser", code).andExpect(status().isBadRequest());
         mockMvc.perform(post("/api/auth/reset-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

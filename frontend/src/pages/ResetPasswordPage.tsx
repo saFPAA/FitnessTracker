@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { authApi } from '../api/auth'
+import { ApiError } from '../api/client'
 import { Button, Field } from '../components/ui'
 import { useAuth } from '../features/auth/AuthContext'
 
-function ResetForm({ token }: { token: string }) {
+export function ResetForm({ token, onRestart }: { token: string; onRestart?: () => void }) {
   const { logout } = useAuth()
   const [pending, setPending] = useState(false)
   const [done, setDone] = useState(false)
@@ -31,7 +32,11 @@ function ResetForm({ token }: { token: string }) {
       setDone(true)
       await logout()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось сохранить пароль.')
+      if (onRestart && e instanceof ApiError && e.status === 400 && e.message.startsWith('Ссылка недействительна')) {
+        setError('Время для смены пароля истекло. Запросите новый код.')
+      } else {
+        setError(e instanceof Error ? e.message : 'Не удалось сохранить пароль.')
+      }
     } finally {
       setPending(false)
     }
@@ -44,7 +49,13 @@ function ResetForm({ token }: { token: string }) {
       <Field label="Повторите пароль" type="password" autoComplete="new-password" name="confirmation" required />
       {error && <p role="alert" className="text-danger">{error}</p>}
       <Button disabled={pending}>{pending ? 'Сохраняем…' : 'Сохранить пароль'}</Button>
-      <Link to="/forgot-password" className="font-medium text-accent">Запросить новую ссылку</Link>
+      {onRestart ? (
+        <button type="button" className="font-medium text-accent" disabled={pending} onClick={onRestart}>
+          Запросить новый код
+        </button>
+      ) : (
+        <Link to="/forgot-password" className="font-medium text-accent">Запросить новый код</Link>
+      )}
     </form>
   )
 }
@@ -60,7 +71,7 @@ export default function ResetPasswordPage() {
           ? <ResetForm key={token} token={token} />
           : <>
               <p role="alert">Ссылка неполная или повреждена.</p>
-              <Link to="/forgot-password" className="mt-4 inline-block font-medium text-accent">Запросить новую ссылку</Link>
+              <Link to="/forgot-password" className="mt-4 inline-block font-medium text-accent">Запросить новый код</Link>
             </>}
       </div>
       <Link to="/login" replace className="mt-5 inline-block font-medium text-accent">Перейти ко входу</Link>
