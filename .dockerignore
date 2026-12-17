@@ -1,6 +1,14 @@
-.git
-.idea
-target
+# The image is built from the application sources only.
+**
+!Dockerfile
+!pom.xml
+!src/
+!src/**
+!frontend/
+!frontend/**
 **/node_modules
 frontend/dist
-.env
+**/.env*
+**/*.env
+**/.npmrc
+**/application-local.*

@@ -1,0 +1,13 @@
+.env*
+smtp.env*
+README.local.md
+backups/
+previous-image
+.release.lock
+*.dump*
+*.tar.gz*
+.update.lock
+registry
+*.key
+*.pem
+*.gpg

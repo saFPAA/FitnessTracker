@@ -1,0 +1,90 @@
+name: fitness
+
+x-runtime: &runtime
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  db:
+    <<: *runtime
+    image: postgres:17
+    mem_limit: 512m
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      FITNESS_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-fitness.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  redis:
+    <<: *runtime
+    image: redis:7-alpine
+    mem_limit: 128m
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 80mb
+      - --maxmemory-policy
+      - noeviction
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  app:
+    <<: *runtime
+    image: ${APP_IMAGE:?}
+    pull_policy: never
+    mem_limit: 896m
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - path: ./smtp.env
+        format: raw
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms96m -Xmx448m -XX:+UseSerialGC"
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: "6"
+      FRONTEND_BASE_URL: "${FRONTEND_BASE_URL:-https://trackyourfitness.online}"
+      DEMO_ENABLED: "${DEMO_ENABLED:-false}"
+      DEMO_TTL_HOURS: "${DEMO_TTL_HOURS:-24}"
+      DEMO_CLEANUP_INTERVAL: "${DEMO_CLEANUP_INTERVAL:-PT1H}"
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-fitness_db}
+      DB_USERNAME: fitness
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      MAIL_HOST: "${MAIL_HOST:-mail.hosting.reg.ru}"
+      MAIL_PORT: "${MAIL_PORT:-465}"
+      MAIL_USERNAME: "${MAIL_USERNAME:-no-reply@trackyourfitness.online}"
+      MAIL_FROM: "${MAIL_FROM:-no-reply@trackyourfitness.online}"
+      MAIL_SMTP_AUTH: "true"
+      MAIL_SSL_ENABLED: "${MAIL_SSL_ENABLED:-true}"
+      MAIL_STARTTLS_ENABLED: "${MAIL_STARTTLS_ENABLED:-false}"
+      MAIL_OUTBOX_SECRET: ${MAIL_OUTBOX_SECRET:?}
+      MAIL_OUTBOX_SALT: ${MAIL_OUTBOX_SALT:?}
+      MAIL_OUTBOX_WORKER_ENABLED: "${MAIL_OUTBOX_WORKER_ENABLED:-true}"
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    stop_grace_period: 35s
+
+volumes:
+  pgdata:

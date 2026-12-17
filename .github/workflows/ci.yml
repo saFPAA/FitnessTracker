@@ -45,3 +45,31 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+  deployment:
+    name: Deployment checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate scripts and production configuration
+        run: |
+          set -euo pipefail
+          for script in deploy/*.sh; do bash -n "$script"; done
+          sh -n deploy/init-db.sh
+
+          work=$(mktemp -d)
+          cp deploy/{compose.yaml,setup.sh,init-db.sh} "$work/"
+          cd "$work"
+          printf '%s\n' 'ci-only-$password' | bash setup.sh
+          grep -Fxq 'MAIL_PASSWORD=ci-only-$password' smtp.env
+          sha256sum .env smtp.env > checksums
+          bash setup.sh
+          sha256sum --check checksums
+
+          DEMO_ENABLED=true DEMO_TTL_HOURS=12 DEMO_CLEANUP_INTERVAL=PT30M \
+            docker compose config --format json | jq -e '
+              .services.app.environment |
+              .DEMO_ENABLED == "true" and .DEMO_TTL_HOURS == "12" and
+              .DEMO_CLEANUP_INTERVAL == "PT30M"
+            '
