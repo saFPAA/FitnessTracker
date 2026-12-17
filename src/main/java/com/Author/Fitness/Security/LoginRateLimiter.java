@@ -17,4 +17,6 @@ public interface LoginRateLimiter {
     Duration acquireVerificationResendAttempt(String email, String clientIp);
 
     Duration acquirePasswordResetEmailAttempt(String email, String clientIp);
+
+    Duration acquireDemoAttempt(String clientIp);
 }

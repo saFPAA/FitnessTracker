@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.ZoneId;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -32,17 +33,34 @@ public class RefreshTokenService {
 
     @Transactional
     public String create(UserEntity user) {
+
         String rawToken = generateRawToken();
+
+        LocalDateTime expiresAt = LocalDateTime.now()
+                .plusDays(refreshExpirationDays);
+
+        if (user.isDemo()) {
+
+            LocalDateTime demoEnd = LocalDateTime.ofInstant(
+                    user.getDemoExpiresAt(),
+                    ZoneId.systemDefault()
+            );
+
+            if (demoEnd.isBefore(expiresAt)) {
+                expiresAt = demoEnd;
+            }
+        }
 
         RefreshTokenEntity entity = RefreshTokenEntity.builder()
                 .tokenHash(hash(rawToken))
                 .user(user)
                 .tokenVersion(user.getTokenVersion())
-                .expiresAt(LocalDateTime.now().plusDays(refreshExpirationDays))
+                .expiresAt(expiresAt)
                 .revoked(false)
                 .build();
 
         repository.save(entity);
+
         return rawToken;
     }
 
@@ -69,7 +87,7 @@ public class RefreshTokenService {
 
         stored.setRevoked(true);
 
-        if (!user.isEmailVerified()) {
+        if (!user.canAuthenticate()) {
             throw new InvalidRefreshTokenException("Invalid refresh token");
         }
 

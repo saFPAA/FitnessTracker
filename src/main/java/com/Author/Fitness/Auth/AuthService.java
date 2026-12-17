@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.Author.Fitness.Auth.dto.RegistrationResponse;
 import com.Author.Fitness.Auth.dto.ActionTokenType;
 import com.Author.Fitness.User.UserEntity;
+import com.Author.Fitness.Demo.DemoService;
 
 import java.time.Duration;
 
@@ -34,6 +35,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final EmailCodeService emailCodeService;
+    private final DemoService demoService;
 
     @Transactional
     public RegistrationResponse register(CreateUserRequest request, String clientIp) {
@@ -72,6 +74,14 @@ public class AuthService {
 
         log.info("User logged in: {}", request.username());
         return issueTokens(userDetails);
+    }
+
+    @Transactional
+    public AuthResponse loginDemo(String clientIp) {
+
+        UserEntity user = demoService.createDemoUser(clientIp);
+
+        return issueTokens(new CustomUserDetails(user));
     }
 
     private Duration acquireLoginAttempt(String username, String clientIp) {

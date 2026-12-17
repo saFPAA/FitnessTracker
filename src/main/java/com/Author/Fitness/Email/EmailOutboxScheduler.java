@@ -3,11 +3,9 @@ package com.Author.Fitness.Email;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 @Configuration
-@EnableScheduling
 @RequiredArgsConstructor
 @ConditionalOnProperty(
         name = "app.mail.outbox.worker-enabled",

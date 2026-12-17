@@ -64,6 +64,13 @@ export function bindQueue(id: number | null) {
   ops = id == null ? [] : read(id)
   emit()
 }
+
+/** После выхода вернуться в тот же демоаккаунт уже нельзя. */
+export function discardDemoQueue(id: number) {
+  if (uid === id) bindQueue(null)
+  localStorage.removeItem(key(id))
+}
+
 export function reloadQueue() {
   if (uid != null) {
     ops = read(uid)

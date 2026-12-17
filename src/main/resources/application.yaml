@@ -63,6 +63,10 @@ springdoc:
     enabled: false
 
 app:
+  demo:
+    enabled: ${DEMO_ENABLED:false}
+    ttl-hours: ${DEMO_TTL_HOURS:24}
+    cleanup-interval: ${DEMO_CLEANUP_INTERVAL:PT1H}
   mail:
     outbox:
       secret: ${MAIL_OUTBOX_SECRET}

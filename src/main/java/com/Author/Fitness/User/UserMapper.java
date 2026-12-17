@@ -9,8 +9,9 @@ import org.mapstruct.Mapping;
 public interface UserMapper {
 
     @Mapping(target = "password", ignore = true)
+    @Mapping(target = "demo", ignore = true)
+    @Mapping(target = "demoExpiresAt", ignore = true)
     UserEntity createRequestToEntity(CreateUserRequest request);
-
 
     UserResponse entityToResponse(UserEntity entity);
 }

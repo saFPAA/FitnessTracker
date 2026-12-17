@@ -50,6 +50,17 @@ public class AuthController {
         return service.login(request, clientIp);
     }
 
+    @PostMapping("/demo")
+    public ResponseEntity<AuthResponse> loginDemo(
+            HttpServletRequest request
+    ) {
+        String clientIp = clientIpResolver.resolve(request);
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(service.loginDemo(clientIp));
+    }
+
     @PostMapping("/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshRequest request){
         return service.refresh(request);

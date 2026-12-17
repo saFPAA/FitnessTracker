@@ -55,6 +55,8 @@ async function attempt(op: QueueOp, qc: QueryClient): Promise<Outcome> {
     }
     return 'done'
   } catch (e) {
+    // В ожидании ответа пользователь мог выйти из демо и сменить очередь.
+    if (!fresh().some((o) => o.opId === op.opId)) return 'retry'
     const status = e instanceof ApiError ? e.status : 0
     if (isRetryable(status)) {
       patchOp(op.opId, { tries: (op.tries ?? 0) + 1 })

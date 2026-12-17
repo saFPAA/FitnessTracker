@@ -26,6 +26,7 @@ export interface SessionUser {
   id: number
   username: string
   role: 'USER' | 'ADMIN'
+  demo: boolean
 }
 
 // Payload JWT — это UTF-8 в base64url, поэтому одного atob() для кириллических логинов мало.
@@ -42,9 +43,8 @@ function decodePayload(token: string): Record<string, unknown> | null {
 }
 
 /** Пользователь из access-токена. Срок действия не проверяется: просроченный токен обновит клиент API. */
-export function readUser(): SessionUser | null {
-  const token = session.access
+export function readUser(token = session.access): SessionUser | null {
   const p = token ? decodePayload(token) : null
   if (!p || typeof p.sub !== 'string' || typeof p.userId !== 'number') return null
-  return { id: p.userId, username: p.sub, role: p.role === 'ADMIN' ? 'ADMIN' : 'USER' }
+  return { id: p.userId, username: p.sub, role: p.role === 'ADMIN' ? 'ADMIN' : 'USER', demo: p.demo === true }
 }

@@ -19,6 +19,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -52,6 +53,12 @@ public class PasswordService {
         UserEntity user = userRepository.findById(currentUserId)
                 .orElseThrow(() -> new EntityNotFoundException("User not found"));
         entityManager.refresh(user, LockModeType.PESSIMISTIC_WRITE);
+
+        if (user.isDemo()) {
+            throw new AccessDeniedException(
+                    "Demo users cannot change passwords"
+            );
+        }
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())){
             throw new InvalidCurrentPasswordException();

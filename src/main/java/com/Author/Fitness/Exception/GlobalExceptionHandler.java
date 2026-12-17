@@ -73,6 +73,20 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    @ExceptionHandler(DemoUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleDemoUnavailable(
+            DemoUnavailableException e
+    ) {
+        log.warn("Demo rate limiter unavailable", e);
+
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new ErrorResponse(
+                        503,
+                        "Демовход временно недоступен. Попробуйте позже."
+                ));
+    }
+
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ErrorResponse> handleConstraintViolation(
             ConstraintViolationException ex) {

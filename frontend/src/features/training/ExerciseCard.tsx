@@ -5,6 +5,7 @@ import Stepper from '../../components/Stepper'
 import { fmtWeight, fromInput, groupDot, plural, toInput } from '../../lib/format'
 import { overlaySets, type DisplaySet } from '../../lib/queueLogic'
 import { recordOf } from '../../lib/training'
+import ExerciseVideo from '../exercises/ExerciseVideo'
 import { useQueueOps } from '../sync/online'
 import SetEditSheet from './SetEditSheet'
 import { previousSession, useProgress, useRemoveExercise, useSets } from './hooks'
@@ -110,6 +111,7 @@ export default function ExerciseCard({
 
       {expanded && (
         <div className="px-4 pb-4">
+          {exercise && <ExerciseVideo exercise={exercise} compact />}
           {prev.length > 0 && (
             <p className="num text-sm text-mute">
               Прошлый раз: {prev.slice(0, 4).map((s) => `${s.repsDone}×${fmtWeight(s.weight)}`).join(' · ')}

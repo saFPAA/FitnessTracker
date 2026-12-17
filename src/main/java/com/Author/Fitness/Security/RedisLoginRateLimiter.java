@@ -5,7 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
-
+import com.Author.Fitness.Exception.DemoUnavailableException;
+import org.springframework.dao.DataAccessException;
 import java.net.InetAddress;
 import java.net.Inet6Address;
 import java.net.UnknownHostException;
@@ -145,6 +146,31 @@ public class RedisLoginRateLimiter implements LoginRateLimiter {
                 properties.getRegistrationWindow(),
                 properties.getMaxRegistrationAttemptsPerIp()
         );
+    }
+
+    @Override
+    public Duration acquireDemoAttempt(String clientIp) {
+
+        String key = "fitness:demo:ip:" + sha256(safeIp(clientIp));
+
+        Long waitMs;
+
+        try {
+            waitMs = redis.execute(
+                    ACQUIRE_SINGLE_SCRIPT,
+                    List.of(key),
+                    Long.toString(Duration.ofHours(1).toSeconds()),
+                    Integer.toString(properties.getMaxDemoAttemptsPerIp())
+            );
+        } catch (DataAccessException e) {
+            throw new DemoUnavailableException(e);
+        }
+
+        if (waitMs == null) {
+            throw new DemoUnavailableException(null);
+        }
+
+        return Duration.ofMillis(waitMs);
     }
 
     @Override

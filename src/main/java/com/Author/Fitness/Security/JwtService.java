@@ -28,14 +28,23 @@ public class JwtService {
     }
 
     public String generateToken(CustomUserDetails userDetails) {
+
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirationMs);
+
+        var user = userDetails.getUser();
+
+        if (user.isDemo()
+                && user.getDemoExpiresAt().isBefore(expiry.toInstant())) {
+            expiry = Date.from(user.getDemoExpiresAt());
+        }
 
         return Jwts.builder()
                 .subject(userDetails.getUsername())
                 .claim("userId", userDetails.getId())
-                .claim("tokenVersion", userDetails.getUser().getTokenVersion())
-                .claim("role", userDetails.getUser().getRole().name())
+                .claim("tokenVersion", user.getTokenVersion())
+                .claim("role", user.getRole().name())
+                .claim("demo", user.isDemo())
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)

@@ -8,7 +8,7 @@ export function RequireAuth() {
   return (
     <>
       <SyncRunner />
-      <Outlet />
+      <Outlet key={user.id} />
     </>
   )
 }

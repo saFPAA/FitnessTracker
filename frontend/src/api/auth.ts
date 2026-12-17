@@ -2,6 +2,7 @@ import { apiPublic } from './client'
 import type { AuthResponse } from './types'
 
 export const authApi = {
+  loginDemo: () => apiPublic<AuthResponse>('/api/auth/demo'),
   login: (body: { username: string; password: string }) =>
     apiPublic<AuthResponse>('/api/auth/login', body),
   register: (body: { username: string; email: string; password: string }) =>

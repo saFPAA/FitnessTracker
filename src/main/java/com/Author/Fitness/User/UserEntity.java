@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -45,6 +46,12 @@ public class UserEntity {
     @Column(name = "token_version", nullable = false)
     private long tokenVersion;
 
+    @Column(name = "is_demo", nullable = false)
+    private boolean demo;
+
+    @Column(name = "demo_expires_at")
+    private Instant demoExpiresAt;
+
 
 
     @OneToMany(
@@ -53,6 +60,17 @@ public class UserEntity {
             orphanRemoval = true
     )
     private List<WorkoutEntity> workouts;
+
+    public boolean canAuthenticate() {
+        if (!emailVerified) {
+            return false;
+        }
+
+        return !demo || (
+                demoExpiresAt != null
+                        && demoExpiresAt.isAfter(Instant.now())
+        );
+    }
 
     public void changePasswordHash(String encodedPassword) {
         this.password = encodedPassword;

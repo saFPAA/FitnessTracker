@@ -1,5 +1,7 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AppShell from './components/AppShell'
+import { Skeleton } from './components/ui'
 import { PublicOnly, RequireAuth } from './features/auth/guards'
 import AuthPage from './pages/AuthPage'
 import ExercisePage from './pages/ExercisePage'
@@ -10,7 +12,8 @@ import TodayPage from './pages/TodayPage'
 import VerifyEmailPage from './pages/VerifyEmailPage'
 import EmailRequestPage from './pages/EmailRequestPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
-import WorkoutPage from './pages/WorkoutPage'
+
+const WorkoutPage = lazy(() => import('./pages/WorkoutPage'))
 
 export default function App() {
   return (
@@ -31,7 +34,11 @@ export default function App() {
           <Route path="profile" element={<ProfilePage />} />
         </Route>
         {/* экран тренировки без нижней панели */}
-        <Route path="workout/:id" element={<WorkoutPage />} />
+        <Route path="workout/:id" element={
+          <Suspense fallback={<Skeleton className="mx-auto mt-6 h-24 max-w-xl" />}>
+            <WorkoutPage />
+          </Suspense>
+        } />
         <Route path="exercises/:id" element={<ExercisePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

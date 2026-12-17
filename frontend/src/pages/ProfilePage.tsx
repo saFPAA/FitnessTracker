@@ -4,28 +4,21 @@ import { useAuth } from '../features/auth/AuthContext'
 import { useUser } from '../features/auth/profile'
 import ChangePasswordSheet from '../features/auth/ChangePasswordSheet'
 import { useQueueOps } from '../features/sync/online'
-import { mmss } from '../lib/format'
-import { plural } from '../lib/format'
+import { mmss, plural } from '../lib/format'
 import { REST_OPTIONS, getRestSeconds, setRestSeconds } from '../lib/settings'
 import ProfileIcon from '../components/ProfileIcon'
 
-export default function ProfilePage() {
-  const { user, logout } = useAuth()
+function AccountDetails({ username }: { username: string }) {
   const account = useUser()
-  const [rest, setRest] = useState(getRestSeconds)
   const [changingPassword, setChangingPassword] = useState(false)
-  const unsent = useQueueOps().length
-  if (!user) return null
 
   return (
     <>
-      <p className="page-kicker">ТВОЙ АККАУНТ</p>
-      <h1 className="page-title">Профиль</h1>
       <div className="surface-card mt-5 p-4">
         <div className="mb-4 flex items-center gap-3">
           <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-bg text-accent"><ProfileIcon className="size-8" /></div>
           <div className="min-w-0">
-            <p className="truncate text-lg font-semibold">{user.username}</p>
+            <p className="truncate text-lg font-semibold">{username}</p>
             <p className="mt-0.5 text-xs text-mute">Участник тренировочного дневника</p>
           </div>
         </div>
@@ -47,6 +40,31 @@ export default function ProfilePage() {
         </Button>
       </section>
       <ChangePasswordSheet open={changingPassword} onClose={() => setChangingPassword(false)} />
+    </>
+  )
+}
+
+export default function ProfilePage() {
+  const { user, logout } = useAuth()
+  const [rest, setRest] = useState(getRestSeconds)
+  const unsent = useQueueOps().length
+  if (!user) return null
+
+  return (
+    <>
+      <p className="page-kicker">{user.demo ? 'Гостевой доступ' : 'Твой аккаунт'}</p>
+      <h1 className="page-title">Профиль</h1>
+      {user.demo ? (
+        <section className="dashboard-hero mt-5 p-4">
+          <div className="flex items-center gap-3">
+            <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-bg text-accent"><ProfileIcon /></div>
+            <h2 className="text-lg font-semibold">Деморежим</h2>
+          </div>
+          <p className="mt-3 text-sm leading-relaxed text-mute">
+            Это временный дневник. Вы можете менять тренировки и записывать подходы. При следующем входе в демо откроется новый дневник.
+          </p>
+        </section>
+      ) : <AccountDetails username={user.username} />}
 
       <section className="mt-7">
         <h2 className="text-lg font-semibold">Тренировка</h2>
@@ -75,12 +93,13 @@ export default function ProfilePage() {
 
       {unsent > 0 && (
         <p className="mt-6 rounded-2xl border border-accent/30 bg-accent/5 px-4 py-3 text-sm text-mute">
-          Не отправлено на сервер: {unsent} {plural(unsent, ['изменение', 'изменения', 'изменений'])}. После выхода они останутся на телефоне и отправятся при следующем входе в этот аккаунт.
+          Не отправлено на сервер: {unsent} {plural(unsent, ['изменение', 'изменения', 'изменений'])}.{' '}
+          {user.demo ? 'При выходе из демо эти изменения удалятся.' : 'После выхода они останутся на телефоне и отправятся при следующем входе в этот аккаунт.'}
         </p>
       )}
 
       <Button variant="secondary" onClick={() => void logout()} className="mt-7 w-full rounded-2xl">
-        Выйти
+        {user.demo ? 'Выйти из демо' : 'Выйти'}
       </Button>
     </>
   )
